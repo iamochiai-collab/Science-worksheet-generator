@@ -1,7 +1,7 @@
 // 図の問題がなかった単元の 図・絵・表の問題 と、実験の考え方(条件をそろえる・結果からわかること)の問題
 // それぞれの単元のおわり(まとめ の前)に小単元としてくわえる
 var rfig = (() => {
-  const { figs, T, fig, line, arrow, arrowHead, rect, circle, path, poly, C, LET, table, graph, picRow, addTopic } = RK;
+  const { figs, T, fig, line, arrow, arrowHead, rect, circle, path, poly, C, LET, table, graph, picRow, addTopic, img, labeled } = RK;
   const { beaker, tube, lamp } = RD;
   const M = (x, y, s) => T(x, y + 1.3, s, 3.8, { bold: true });
   const kidsText = "えを みて、つぎの もんだいに こたえましょう。";
@@ -13,8 +13,8 @@ var rfig = (() => {
   // 学校のへや(絵)
   add(figs("s1.roomFig", [
     { lv: 1, make: (rng) => {
-      const all = [["hon", "ほんを かりたり よんだり する へや"], ["kyuukyuu", "けがを したときに いく へや"], ["kyuushoku", "きゅうしょくを つくる へや"], ["sensei", "せんせいたちが しごとを する へや"]];
-      const items = rng.shuffle(all.slice());
+      const all = [["toshoshitsu", "ほんを かりたり よんだり する へや"], ["hokenshitsu", "けがを したときに いく へや"], ["kyuushokushitsu", "きゅうしょくを つくる へや"], ["shokuinshitsu", "せんせいたちが しごとを する へや"], ["ongakushitsu", "うたを うたったり がっきを ひいたり する へや"], ["rikashitsu", "じっけんを する へや"], ["koutei", "そとで あそんだり はしったり する ところ"], ["taiikukan", "あめの ひでも うんどうが できる ところ"]];
+      const items = pickN(rng, all, 4);
       const ask = pickN(rng, [0, 1, 2, 3], 2);
       return { fig: picRow(items.map((x) => x[0]), 26), text: kidsText, qs: ask.map((i) => [`「${items[i][1]}」の えは どれですか。`, LET[i]]), key: items.map((x) => x[0]).join() + ask.join(), side: false };
     } }
@@ -22,7 +22,7 @@ var rfig = (() => {
   // まちのしせつ(絵)
   add(figs("s2.townFig", [
     { lv: 1, make: (rng) => {
-      const all = [["post", "てがみや にもつを おくる ところ"], ["kouban", "みちが わからない ときに きく ところ"], ["shoubousha", "かじの ときに くる くるま"], ["kouen", "あそんだり やすんだり する ところ"], ["hon", "ほんを かりる ところ(としょかん)"]];
+      const all = [["post", "てがみや にもつを おくる ところ"], ["kouban", "みちが わからない ときに きく ところ"], ["byouin", "ぐあいが わるい ときに いく ところ"], ["shoubousho", "しょうぼうしゃが まって いる ところ"], ["kouen", "あそんだり やすんだり する ところ"], ["toshokan", "ほんを かりる ところ"], ["eki", "でんしゃに のる ところ"], ["super", "やさいや にくを かう ところ"], ["panya", "パンを うって いる おみせ"]];
       const items = pickN(rng, all, 4);
       const ask = pickN(rng, [0, 1, 2, 3], 2);
       return { fig: picRow(items.map((x) => x[0]), 26), text: kidsText, qs: ask.map((i) => [`「${items[i][1]}」の えは どれですか。`, LET[i]]), key: items.map((x) => x[0]).join() + ask.join(), side: false };
@@ -106,42 +106,47 @@ var rfig = (() => {
   // ===================== 5年 =====================
   add(figs("r5.cloudFig", [
     { lv: 1, make: (rng) => {
-      const city = [["福岡", 8], ["広島", 20], ["大阪", 32], ["名古屋", 43], ["東京", 54]];
-      const st = rng.int(0, 2);
-      let s = "";
-      const lab = [];
+      // 日本地図(assets/fig/japan_c:九州〜関東。550×320)の上に、雲と都市をかく
+      const city = [["福岡", 70, 190], ["広島", 150, 148], ["大阪", 270, 146], ["名古屋", 346, 117], ["東京", 462, 97]];
+      const st = rng.int(0, 2), W = 60, k = W / 550, H = 320 * k;
+      const imgs = [], lab = [];
+      let raw = "";
       for (let d = 0; d < 2; d++) {
-        const ox = d * 64;
-        s += rect(ox + 2, 4, 60, 26, { f: "#fff", w: 0.4 }) + `<ellipse cx="${ox + 2 + city[st + d][1]}" cy="14" rx="8" ry="5" fill="${C.gray}" stroke="#666" stroke-width="0.3"/>`;
-        city.forEach(([nm, x], k) => { s += `<circle cx="${ox + 2 + x}" cy="22" r="0.9" fill="#000"/>`; lab.push(T(ox + 2 + x, k % 2 ? 29 : 26.5, nm, 2.5)); });
-        lab.push(T(ox + 32, 35.5, ["1日め", "2日め"][d], 3), T(ox + 4, 8, "西", 2.5, { anchor: "start" }), T(ox + 60, 8, "東", 2.5, { anchor: "end" }));
+        const ox = 2 + d * (W + 6), oy = 3;
+        imgs.push(img("japan_c", ox, oy, W, H));
+        raw += `<rect x="${ox}" y="${oy}" width="${W}" height="${H.toFixed(2)}" fill="none" stroke="#9cc" stroke-width="0.35"/>`;
+        const [, cx, cy] = city[st + d];
+        raw += `<ellipse cx="${(ox + cx * k).toFixed(2)}" cy="${(oy + cy * k - 3).toFixed(2)}" rx="7.5" ry="4.5" fill="#888" fill-opacity="0.72" stroke="#555" stroke-width="0.3"/>`;
+        for (const [nm, x, y] of city) {
+          raw += `<circle cx="${(ox + x * k).toFixed(2)}" cy="${(oy + y * k).toFixed(2)}" r="0.8" fill="#c00"/>`;
+          lab.push(T(ox + x * k, oy + y * k + 4.2, nm, 2.5));
+        }
+        lab.push(T(ox + W / 2, oy + H + 5, ["1日め", "2日め"][d], 3), T(ox + 3, oy + 4, "西", 2.5), T(ox + W - 3, oy + 4, "東", 2.5));
       }
-      return { fig: fig(128, 38, s, lab, 1.05), text: "雲(灰色)の動きを、2日間つづけてかんさつしました。雲の下では雨がふっています。", qs: [["雲は、どの方位からどの方位へ動いていますか。", "西から東"], ["3日めに雨がふると考えられるのは、どの都市ですか。", city[st + 2][0]], ["日本付近で、天気が西から東へかわっていくことが多いのはなぜですか。", "雲が西から東へ動いていくから"]], key: `c${st}`, side: false };
+      return { fig: { type: "draw", w: 4 + W * 2 + 6, h: H + 10, scaleK: 1.05, items: [...imgs, { t: "raw", svg: raw }, ...lab] }, text: "雲(灰色)の動きを、2日間つづけてかんさつしました。雲の下では雨がふっています。", qs: [["雲は、どの方位からどの方位へ動いていますか。", "西から東"], ["3日めに雨がふると考えられるのは、どの都市ですか。", city[st + 2][0]], ["日本付近で、天気が西から東へかわっていくことが多いのはなぜですか。", "雲が西から東へ動いていくから"]], key: `c${st}`, side: false };
+    } },
+    { lv: 1, make: (rng) => {
+      const q3 = rng.pick([["この雲が近づくと、天気はどうなることが多いですか。", "急に強い雨がふる(かみなりが鳴る)"], ["この雲は、夏と冬のどちらの季節によく見られますか。", "夏"]]);
+      return { fig: picRow(["sekiranun"], 40, { letters: false }), text: "図のような、たてにもくもくと大きくのびた雲を見ました。", qs: [["この雲を何といいますか。", "積乱雲(入道雲)"], q3, ["雲の量が、空全体を10としたとき0〜8のときの天気は何ですか。", "晴れ"]], key: `s${q3[1]}`, side: true };
     } }
   ]));
   add(figs("r5.typhoonFig", [
     { lv: 1, make: (rng) => {
-      const land = path("M30 10 Q38 12 44 18 Q52 26 60 28 Q70 30 76 26 L80 30 Q72 36 62 36 Q50 36 42 30 Q34 24 26 22 Q20 20 18 24 L14 22 Q18 14 30 10 Z", { f: C.leaf, w: 0.4 });
-      const pts = [[30, 76], [26, 66], [27, 56], [32, 46], [40, 38], [52, 30]];
+      // 日本地図(assets/fig/japan:828×900)の上に、台風の中心の位置をかく
+      const W = 60, k = W / 828, X = (v) => (2 + v * k).toFixed(2), Y = (v) => (3 + v * k).toFixed(2);
+      const pts = rng.pick([[[300, 895], [280, 815], [272, 738], [292, 662], [336, 598], [405, 545]], [[420, 895], [380, 820], [345, 745], [322, 668], [330, 592], [372, 520]]]);
       const d0 = rng.int(1, 20);
-      let s = land + `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#000" stroke-width="0.5" stroke-dasharray="1.2 0.8"/>` + pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" stroke="#000" stroke-width="0.4"/>`).join("") + arrowHead(40, 38, 52, 30);
-      const lab = [T(27, 81, `${d0}日`, 2.6), T(36, 49, `${d0 + 2}日`, 2.6, { anchor: "start" }), T(62, 14, "日本", 3), T(14, 60, "海", 3)];
-      return { fig: fig(84, 86, s, lab, 0.72), text: `ある台風の${d0}日から1日ごとの中心の位置を、○で表しました。`, qs: [["台風は、どの方位の海上から日本に近づいてきましたか。", "南"], ["台風が日本に近づくと、雨や風はどうなりますか。", "強くなる"], ["台風が多く日本に近づくのは、どの季節ですか。", "夏から秋"], ["台風によるさい害を1つ答えましょう。", "大雨によるこう水(強風で木がたおれる・高しお など)"]], key: `t${d0}`, side: true };
+      const raw = `<polyline points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="none" stroke="#c00" stroke-width="0.5" stroke-dasharray="1.2 0.8"/>` + pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="1.2" fill="#fff" stroke="#c00" stroke-width="0.45"/>`).join("");
+      const [fx, fy] = pts[0], [lx, ly] = pts[pts.length - 1];
+      const extra = [{ t: "raw", svg: raw }, T(+X(fx) + 2, +Y(fy) + 1, `${d0}日`, 2.6, { anchor: "start" }), T(+X(lx) + 2.5, +Y(ly) + 3.5, `${d0 + 5}日`, 2.6, { anchor: "start" })];
+      return { fig: labeled("japan", W, [], { extra, k: 1.0 }), text: `ある台風の${d0}日から1日ごとの中心の位置を、○で表しました。`, qs: [["台風は、どの方位の海上から日本に近づいてきましたか。", "南"], ["台風が日本に近づくと、雨や風はどうなりますか。", "強くなる"], ["台風が多く日本に近づくのは、どの季節ですか。", "夏から秋"], ["台風によるさい害を1つ答えましょう。", "大雨によるこう水(強風で木がたおれる・高しお など)"]], key: `t${d0}${pts[0][0]}`, side: true };
     } }
   ]));
   add(figs("r5.wombFig", [
     { lv: 1, make: (rng) => {
-      const s = `<ellipse cx="32" cy="34" rx="24" ry="28" fill="${C.red}" stroke="#000" stroke-width="0.6"/><ellipse cx="32" cy="35" rx="20" ry="24" fill="${C.water}" stroke="#000" stroke-width="0.3"/>` + path("M46 18 Q54 26 51 38 Q48 30 42 24 Z", { f: "#c98", w: 0.3 }) + path("M47 28 Q40 36 34 40", { w: 1 }) + `<circle cx="26" cy="28" r="6" fill="#fde" stroke="#000" stroke-width="0.4"/><ellipse cx="29" cy="42" rx="7" ry="9" fill="#fde" stroke="#000" stroke-width="0.4"/>`;
-      const L = rng.shuffle([["子宮", [32, 7]], ["たいばん", [51, 26]], ["へそのお", [41, 35]], ["羊水", [20, 52]]]);
-      const lab = [];
-      let lines2 = "";
-      L.forEach(([, [x, y]], i) => {
-        const right = x > 32;
-        lines2 += line(x, y, right ? 63 : 6, y, { w: 0.3 }) + `<circle cx="${x}" cy="${y}" r="0.7" fill="#000"/>`;
-        lab.push(M(right ? 66 : 3, y, LET[i]));
-      });
+      const L = rng.shuffle([["子宮", [50, 450, "L"]], ["たいばん", [420, 195, "R"]], ["へそのお", [440, 372, "R"]], ["羊水", [200, 242, "L"]]]);
       const ask = rng.shuffle([0, 1, 2, 3]).slice(0, 2);
-      return { fig: fig(70, 66, s + lines2, lab), text: "図は、母親の子宮の中で育つ子どものようすです。", qs: [...ask.map((i) => [`${LET[i]}を何といいますか。`, L[i][0]]), ["子どもは、へそのおを通して、母親から何をもらいますか。", "養分(と酸素)"], ["人の子どもは、受精してから約何週間でうまれますか。", "約38週間"]], key: L.map((x) => x[0]).join() + ask.join(), side: true };
+      return { fig: labeled("womb", 44, L.map(([, [x, y, sd]], i) => [x, y, sd, LET[i]])), text: "図は、母親の子宮の中で育つ子どものようすです。", qs: [...ask.map((i) => [`${LET[i]}を何といいますか。`, L[i][0]]), ["子どもは、へそのおを通して、母親から何をもらいますか。", "養分(と酸素)"], ["人の子どもは、受精してから約何週間でうまれますか。", "約38週間"]], key: L.map((x) => x[0]).join() + ask.join(), side: true };
     } }
   ]));
 
@@ -180,9 +185,10 @@ var rfig = (() => {
       s += line(xb(2), 2, xb(52), 52, { w: 0.9 });
       return { fig: fig(74, 56, s, [M(49, 4, "ア")]), text: "図は、あるがけで見られた地層のようすです。アの線のところで、地層がずれています。", qs: [["アのような地層のずれを何といいますか。", "断層"], ["アのずれは、大地にどのようなことが起こってできましたか。", "大きな力がはたらいて、大地がずれた"], ["アのずれができるとき、いっしょに起こることが多いのは何ですか。", "地しん"]], key: `f${sh}`, side: true };
     } },
-    { lv: 2, make: () => {
-      let s = poly([[4, 50], [34, 10], [64, 50]], { f: C.sand, w: 0.5 }) + `<ellipse cx="34" cy="56" rx="16" ry="5" fill="${C.red}" stroke="#000" stroke-width="0.4"/>` + path("M34 51 L34 12", { w: 1.2, c: "#c44" }) + path("M30 10 Q34 0 40 4 Q46 -2 50 6", { w: 0.5, dash: "1 0.8" });
-      return { fig: fig(70, 64, s, [M(55, 4, "ア"), M(56, 58, "イ")]), text: "図は、火山のつくりをかんたんに表したものです。アはふん火でふき出されたもの、イは地下にあるどろどろにとけたものです。", qs: [["イを何といいますか。", "マグマ"], ["アのうち、空からふりつもる細かいつぶを何といいますか。", "火山灰"], ["火山灰のつぶは、川原のすなのつぶとくらべて、どんな形をしていますか。", "角ばっている"]], key: "v", side: true };
+    { lv: 2, make: (rng) => {
+      const L = rng.shuffle([["マグマ", [430, 615, "R"]], ["火山灰", [520, 80, "R"]], ["よう岩", [700, 360, "R"]]]);
+      const lab = (w) => LET[L.findIndex((x) => x[0] === w)];
+      return { fig: labeled("volcano", 58, L.map(([, [x, y, sd]], i) => [x, y, sd, LET[i]])), text: "図は、火山のつくりと、ふん火のようすを表したものです。", qs: [[`${lab("マグマ")}の、地下にあるどろどろにとけたものを何といいますか。`, "マグマ"], [`${lab("よう岩")}のように、マグマが地表に流れ出たものを何といいますか。`, "よう岩"], [`${lab("火山灰")}の中にふくまれ、空からふりつもる細かいつぶを何といいますか。`, "火山灰"], ["火山灰のつぶは、川原のすなのつぶとくらべて、どんな形をしていますか。", "角ばっている"]], key: L.map((x) => x[0]).join(), side: true };
     } }
   ]));
   add(figs("r6.elecFig", [
@@ -203,15 +209,18 @@ var rfig = (() => {
       const g = graph({ xs: [1960, 2020, 10], ys: [300, 420, 20], xl: "(年)", yl: "(ppm)", lines: [{ pts }], w: 72, h: 40, x0: 16, y0: 7 });
       const q2 = d ? ["空気中の二酸化炭素がふえる原因の1つを答えましょう。", "石油や石炭などを燃やすこと(森林がへること など)"] : ["空気中の二酸化炭素をへらすために、わたしたちにできることを1つ答えましょう。", "電気を大切に使う(木を植える・車にあまり乗らない など)"];
       return { fig: fig(100, 60, g.raw, g.lab, 1.15), text: "グラフは、空気中の二酸化炭素の量(1ppmは100万分の1)の変化です。", qs: [["空気中の二酸化炭素の量は、どのように変わってきましたか。", "ふえてきた"], q2, ["二酸化炭素がふえることなどで、地球の気温が上がることを何といいますか。", "地球温暖化"]], key: `e${d}`, side: false };
+    } },
+    { lv: 1, make: (rng) => {
+      const items = rng.shuffle(["fuuryoku", "taiyoukou", "damu"]);
+      const L = (n) => LET[items.indexOf(n)];
+      return { fig: picRow(items, 26), text: "電気をつくるしせつの絵です。", qs: [["太陽の光で電気をつくるのはどれですか。", L("taiyoukou")], ["風の力で電気をつくるのはどれですか。", L("fuuryoku")], ["これらの方法で電気をつくると、石油や石炭を燃やす方法とくらべて、どんなよいところがありますか。", "二酸化炭素をほとんど出さない(なくならない)"]], key: items.join(), side: false };
     } }
   ]));
 
   // ===================== 中2 =====================
   add(figs("c2r.redoxFig", [
     { lv: 1, make: () => {
-      let s = rect(4, 22, 34, 7, { f: "#fff", w: 0.5, r: 3 }) + rect(6, 23.5, 12, 4, { f: "#333", w: 0 }) + lamp(14, 52, true);
-      s += path("M38 25 L52 25 L52 48", { w: 0.6 }) + beaker(56, 54, 18, 22, 0.6, { f: C.gray });
-      return { fig: fig(70, 58, s, [M(12, 18, "ア"), M(68, 40, "イ")]), text: "酸化銅と炭素の粉をよく混ぜて試験管アに入れて加熱し、出てきた気体をイの石灰水に通しました。", qs: [["石灰水はどうなりましたか。", "白くにごった"], ["発生した気体は何ですか。", "二酸化炭素"], ["加熱後、試験管アに残った赤色の物質は何ですか。", "銅"], ["酸化銅に起こった、酸素がうばわれる化学変化を何といいますか。", "還元"]], key: "cuo", side: true };
+      return { fig: labeled("redox", 64, [[230, 192, "L", "ア"], [780, 392, "R", "イ"]]), text: "酸化銅と炭素の粉をよく混ぜて試験管アに入れて加熱し、出てきた気体をイの石灰水に通しました。", qs: [["石灰水はどうなりましたか。", "白くにごった"], ["発生した気体は何ですか。", "二酸化炭素"], ["加熱後、試験管アに残った赤色の物質は何ですか。", "銅"], ["酸化銅に起こった、酸素がうばわれる化学変化を何といいますか。", "還元"], ["火を消す前に、ガラス管を石灰水からぬくのはなぜですか。", "石灰水が試験管に逆流するのをふせぐため"]].slice(0, 4), key: "cuo", side: true };
     } },
     { lv: 2, make: (rng) => {
       const aHeat = rng.chance(0.5);
@@ -262,9 +271,7 @@ var rfig = (() => {
   // ===================== 中3 =====================
   add(figs("c3r.cellFig", [
     { lv: 1, make: () => {
-      let s = rect(8, 22, 56, 32, { f: "#fff", w: 0.6 }) + rect(8.4, 28, 27.4, 25.6, { f: C.gray, w: 0 }) + rect(36.2, 28, 27.4, 25.6, { f: C.sky, w: 0 }) + line(36, 24, 36, 54, { w: 0.6, dash: "1.2 0.8" });
-      s += rect(18, 14, 4, 34, { f: "#bbb", w: 0.4 }) + rect(50, 14, 4, 34, { f: "#d98", w: 0.4 }) + path("M20 14 L20 6 L52 6 L52 14", { w: 0.5 }) + `<circle cx="36" cy="6" r="3.4" fill="#fff" stroke="#000" stroke-width="0.5"/>`;
-      return { fig: fig(72, 64, s, [T(36, 7.4, "M", 3.4, { bold: true }), M(20, 59, "ア"), M(52, 59, "イ"), T(36, 20, "セロハン", 2.6)], 0.95), text: "図はダニエル電池です。アは亜鉛板(硫酸亜鉛水溶液)、イは銅板(硫酸銅水溶液)で、間をセロハンで仕切っています。", qs: [["−極になるのは、ア・イのどちらですか。", "ア"], ["電子は、導線の中をア→イ・イ→アのどちらの向きに流れますか。", "ア→イ"], ["イの銅板の表面では、どのような変化が起こりますか。", "銅イオンが電子を受けとって、銅が付着する"], ["電池は、何エネルギーを電気エネルギーに変える装置ですか。", "化学エネルギー"]], key: "dan", side: true };
+      return { fig: labeled("daniell", 50, [[175, 640, "L", "ア"], [722, 640, "R", "イ"], [450, 760, "R", "ウ"]]), text: "図はダニエル電池です。アは亜鉛板(硫酸亜鉛水溶液)、イは銅板(硫酸銅水溶液)で、間をウのセロハンで仕切っています。", qs: [["−極になるのは、ア・イのどちらですか。", "ア"], ["電子は、導線の中をア→イ・イ→アのどちらの向きに流れますか。", "ア→イ"], ["イの銅板の表面では、どのような変化が起こりますか。", "銅イオンが電子を受けとって、銅が付着する"], ["電池は、何エネルギーを電気エネルギーに変える装置ですか。", "化学エネルギー"]], key: "dan", side: true };
     } },
     { lv: 2, make: (rng) => {
       const metals = [["マグネシウム", 3], ["亜鉛", 2], ["銅", 1]];
@@ -285,6 +292,16 @@ var rfig = (() => {
       const pickQ = rng.pick([0, 1, 2]);
       const EX = [["両生類は、何類から進化したと考えられていますか。", "魚類"], ["鳥類は、何類から進化したと考えられていますか。", "は虫類"], ["は虫類と鳥類の両方の特徴をもつ、化石で見つかった動物を何といいますか。", "始祖鳥"]];
       return { fig: fig(56, 62, s, lab), text: "図は、脊椎動物のなかまア〜オが、地球上に現れたおよその時代を表したものです(下ほど新しい時代)。", qs: [[`いちばん古い時代に現れた${LET[ask.indexOf(0)]}は何類ですか。`, "魚類"], [`いちばん新しい時代に現れた${LET[ask.indexOf(4)]}は何類ですか。`, "鳥類"], EX[pickQ]], key: ask.join() + pickQ, side: true };
+    } },
+    { lv: 1, make: (rng) => {
+      const A = [["medaka", "魚類"], ["kaeru", "両生類"], ["tokage", "は虫類"], ["inu", "哺乳類"], ["tsubame", "鳥類"]];
+      const items = rng.shuffle(A.slice());
+      const L = (n) => LET[items.findIndex((x) => x[0] === n)];
+      return { fig: picRow(items.map((x) => x[0]), 22), text: "脊椎動物の5つのなかまの絵です。", qs: [["地球上に現れたじゅんに、記号をならべましょう。", A.map((x) => L(x[0])).join("→")], ["体表がうろこでおおわれ、陸上にからのある卵をうむのはどれですか。", L("tokage")], ["子が水中で生活し、えらで呼吸するなかまはどれですか。", L("kaeru")]], key: items.map((x) => x[0]).join(), side: false };
+    } },
+    { lv: 2, make: (rng) => {
+      const q = rng.pick([["鳥類と同じ特徴を1つ答えましょう。", "羽毛がある(つばさがある)"], ["は虫類と同じ特徴を1つ答えましょう。", "口に歯がある(つばさの先につめがある・長い尾の骨がある)"]]);
+      return { fig: picRow(["shisochou"], 40, { letters: false }), text: "図は、化石をもとにえがいた、大昔の動物です。", qs: [["この動物を何といいますか。", "始祖鳥"], ["この動物は、何類と何類の両方の特徴をもっていますか。", "は虫類と鳥類"], q, ["この動物の化石から、鳥類は何類から進化したと考えられていますか。", "は虫類"]], key: q[0], side: true };
     } }
   ]));
   add(figs("c3r.planetFig", [
@@ -296,6 +313,15 @@ var rfig = (() => {
       const near = LET[pick.indexOf([...pick].sort((a, b) => a[3] - b[3])[0])];
       const light = LET[pick.indexOf([...pick].sort((a, b) => a[2] - b[2])[0])];
       return { fig: table(["惑星", "直径(地球=1)", "平均密度(g/cm³)", "太陽からの距離(地球=1)"], rows), text: "表は、太陽系の4つの惑星ア〜エのようすです。", qs: [["木星型惑星を2つ選び、記号で答えましょう。", jov], ["太陽にいちばん近い惑星はどれですか。", near], ["平均密度がいちばん小さい惑星はどれですか。", light], ["木星型惑星は、地球型惑星とくらべて、大きさと密度にどんな特徴がありますか。", "大きく、密度が小さい"]], key: pick.map((x) => x[0]).join(), side: false };
+    } },
+    { lv: 1, make: (rng) => {
+      const P = [["suisei", "水星", 0], ["kinsei", "金星", 0], ["kasei", "火星", 0], ["mokusei", "木星", 1], ["dosei", "土星", 1], ["tennousei", "天王星", 1], ["kaiousei", "海王星", 1]];
+      const must = ["mokusei", "dosei", "kasei"];
+      const items = rng.shuffle([...P.filter((x) => must.includes(x[0])), rng.pick(P.filter((x) => !must.includes(x[0])))]);
+      const L = (n) => LET[items.findIndex((x) => x[0] === n)];
+      const qs = rng.shuffle([["大きな輪がはっきり見える惑星はどれですか。", L("dosei")], ["大きなうずのもよう(大赤斑)があり、太陽系でいちばん大きい惑星はどれですか。", L("mokusei")], ["赤っぽく見え、地球のすぐ外側を回っている惑星はどれですか。", L("kasei")]]).slice(0, 2);
+      qs.push(["ア〜エのうち、木星型惑星をすべて選びましょう。", items.map((x, i) => (x[2] ? LET[i] : "")).filter(Boolean).join("、")]);
+      return { fig: picRow(items.map((x) => x[0]), 24), text: "太陽系の惑星の絵です(大きさは同じにしてあります)。", qs, key: items.map((x) => x[0]).join() + qs[0][1], side: false };
     } }
   ]));
   add(figs("c3r.powerFig", [
@@ -313,6 +339,27 @@ var rfig = (() => {
       });
       const W = 4 + n * bw + (n - 1) * gap;
       return { fig: fig(W, 22, s, lab, 1.0), text: `${K[0]}で、エネルギーが移り変わるようすを表しました。${K[0]}では、${K[2]}を利用します。`, qs: [...hide.map((i, j) => [`${LET[j]}にあてはまるエネルギーは何ですか。`, chain[i]]), ["エネルギーが移り変わるとき、エネルギーの総量はどうなりますか。", "変わらない(保存される)"]], key: K[0] + hide.join(), side: false };
+    } },
+    { lv: 1, make: (rng) => {
+      const items = rng.shuffle(["fuuryoku", "taiyoukou", "damu"]);
+      const L = (n) => LET[items.indexOf(n)];
+      return { fig: picRow(items, 26), text: "いろいろな発電の絵です。", qs: [["水の位置エネルギーを利用して発電するのはどれですか。", L("damu")], ["光エネルギーを、直接電気エネルギーに変えるのはどれですか。", L("taiyoukou")], ["風の運動エネルギーを利用して発電するのはどれですか。", L("fuuryoku")], ["これらのように、使ってもなくならないエネルギーを何といいますか。", "再生可能エネルギー"]], key: items.join(), side: false };
+    } }
+  ]));
+
+  // ===================== 中1 大地 =====================
+  add(figs("c1r.volcFig", [
+    { lv: 1, make: (rng) => {
+      const L = rng.shuffle([["マグマだまり", [430, 615, "R"]], ["火山灰や火山ガス", [520, 80, "R"]], ["溶岩", [700, 360, "R"]]]);
+      const lab = (w) => LET[L.findIndex((x) => x[0] === w)];
+      const q = rng.pick([["マグマのねばりけが大きい火山は、どのような形になりますか。", "ドーム状(おわんをふせたような形)"], ["マグマのねばりけが小さい火山の噴火は、どのような噴火になりますか。", "おだやかな噴火(溶岩が流れ出る)"]]);
+      return { fig: labeled("volcano", 58, L.map(([, [x, y, sd]], i) => [x, y, sd, LET[i]])), text: "図は、火山の断面と噴火のようすです。", qs: [[`${lab("マグマだまり")}の、地下でマグマがたまっているところを何といいますか。`, "マグマだまり"], [`${lab("溶岩")}のように、地表に流れ出たマグマを何といいますか。`, "溶岩"], q], key: L.map((x) => x[0]).join() + q[1], side: true };
+    } }
+  ]));
+  add(figs("c1r.strataFig", [
+    { lv: 1, make: (rng) => {
+      const q = rng.pick([["地層にしま模様が見えるのはなぜですか。", "つぶの大きさや色のちがう土砂が、くり返し積み重なったから"], ["地層ができた当時の環境を知る手がかりになる化石を何といいますか。", "示相化石"]]);
+      return { fig: picRow(["chisou2", "ammonite2"], 34), text: "アはがけに見られた地層、イはその地層から見つかったアンモナイトの化石です。", qs: [["地層は、ふつう下の層と上の層のどちらが古いですか。", "下の層"], ["アンモナイトのように、地層ができた時代を知る手がかりになる化石を何といいますか。", "示準化石"], ["アンモナイトがさかえていたのは、何という時代ですか。", "中生代"], q], key: q[1], side: false };
     } }
   ]));
 
@@ -395,7 +442,9 @@ var rfig = (() => {
     ["r6-04", "食物連さ(絵)", "r6.chainFig"],
     ["r6-07", "断層と火山(図)", "r6.faultFig"],
     ["r6-09", "電気の利用(表・絵)", "r6.elecFig"],
-    ["r6-11", "二酸化炭素のグラフ", "r6.earthFig"],
+    ["r6-11", "二酸化炭素のグラフ・発電(絵)", "r6.earthFig"],
+    ["k1-11", "火山のつくり(図)", "c1r.volcFig"],
+    ["k1-13", "地層と化石(絵)", "c1r.strataFig"],
     ["k2-02", "酸化銅の還元・鉄と硫黄(図・表)", "c2r.redoxFig"],
     ["k2-05", "光合成の対照実験(表)", "c2r.btbFig"],
     ["k2-06", "だ液のはたらきの実験(表)", "c2r.amyFig"],
@@ -404,8 +453,8 @@ var rfig = (() => {
     ["k2-14", "静電気と陰極線(表・図)", "c2r.staticFig"],
     ["k3-02", "ダニエル電池・イオンへのなりやすさ(図・表)", "c3r.cellFig"],
     ["k3-06", "脊椎動物の出現(図)", "c3r.evoFig"],
-    ["k3-12", "惑星の特徴(表)", "c3r.planetFig"],
-    ["k3-14", "発電とエネルギーの移り変わり(図)", "c3r.powerFig"]
+    ["k3-12", "惑星の特徴(表・絵)", "c3r.planetFig"],
+    ["k3-14", "発電とエネルギーの移り変わり(図・絵)", "c3r.powerFig"]
   ];
   for (const [uid, label, gid] of PLACE) {
     if (!out.some((g) => g.id === gid)) throw new Error("図の部品がない: " + gid);
