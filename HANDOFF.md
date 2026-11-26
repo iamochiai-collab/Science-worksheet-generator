@@ -3,7 +3,7 @@
 この会話をはじめたら、まずこのファイルを読んでください。作っている人は 落合聡一(小学校・特別支援学校の先生)。返事はやさしい日本語で、短めに。
 
 ## 1. これは何か
-- 1ファイルで動く理科プリントのアプリ「理科プリント」(第1版 2026-11-04)。算数プリント(iamochiai-collab/Math-worksheet-generator)の template をもとに作った
+- 1ファイルで動く理科プリントのアプリ「理科プリント」(第1版 2026-11-04、第2版 2026-11-26 でホームを算数プリントと同じ形に)。算数プリント(iamochiai-collab/Math-worksheet-generator)の template をもとに作った
 - GitHub: `iamochiai-collab/Science-worksheet-generator`(main)。公開は Settings → Pages → main の `/docs`
 - ポータル「メガネプリント教材庫」(iamochiai-collab/megane-print)の 理科 から リンクしている
 
@@ -29,6 +29,13 @@
 - 読みのまちがい(例:日かげ、金星)は `tools/rika/yomi.txt` に `ことば=かきかた` で足す。`tools/rika/yomi-report.txt` に自動でつけた読みの一覧が出る
 - template.html の理科用の変更は `tools/rika/patch_template.py` にまとめてある(算数の template を新しくしたときにもう一度あてる)
 
+- ホーム(2026-11-26):算数プリントの新しいホーム(ロゴ・3つのタブ・お気に入り・あたらしくなったこと・カードの見本・ページボタン・うごく UI・おしらせポップアップ・下があいたプリントを大きく・まとめて作るの「画面に出す」)を入れた
+  - やりかた:社会プリント(算数の template とマージずみ)の マージ前(`bf33656^`)を base、マージ後(`bf33656`)を theirs、理科の template を ours にして `git merge-file` → ぶつかった所は社会の方をとる → `tools/rika/patch_ui.py`(名前・分野べつ・CHANGES・教科のボタン・保存の名前)
+  - `assets/ui/`:logo(理科プリント。社会のロゴの「社会」を Noto Sans CJK Black の「理科」にかえた)・タブの絵・bell・new は算数/社会から。分野べつの絵(dm_*)は assets/pic から。how_fav1〜3 は `node tools/rika/favslides.js 出力先` で作った画面
+  - 分野べつ = 特別支援の内容(生命・地球・自然・物質・エネルギー・社会の仕組みと公共施設)。`rzstage.js` の単元の `domain` に「A 生命」のように書く
+  - あたらしくなったこと = template の `CHANGES`(上ほど新しい、10こまで)。おしらせ = `NOTICE`(id と until と #noticeDlg の中身)
+  - 端末への保存は `rika-print:`(算数・社会と同じアドレスなので、お気に入りがまざらないように 名前を分けた。前の設定は1回だけ消える)
+
 ## 3. 検査(変えたら必ず)
 ```sh
 node tools/rika/annotate.js && python3 tools/build.py
@@ -37,6 +44,7 @@ node tools/test/layout.js docs/index.html 結果.json 1,2,3,4,5   # fails 0・ov
 node tools/test/layout.js docs/index.html 結果.json 6,7,8,9
 node tools/test/layout.js docs/index.html 結果.json 21,22,23,24,25,26,27
 node tools/test/firstopen.js docs/index.html
+node tools/test/overlap.js docs/index.html 結果.json 4      # 算数からもらった見た目の検査
 ```
 
 ## 4. 先生の希望(算数プリントと同じ)

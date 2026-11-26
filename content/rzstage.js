@@ -6,30 +6,30 @@ var tokushiStages = [
     key: 21, name: "小学部1段階", ruby: "{小学部|しょうがくぶ}1{段階|だんかい}", short: "1", part: "小学部", styleGrade: 1,
     note: "生活:身近な生き物や季節のもの、草花や野菜にふれる",
     units: [
-      { name: "きせつの もの", domain: "生命・自然", from: [["s1-04:2"]] },
-      { name: "いきもの", domain: "生命・自然", from: [["s1-03:2"]] },
-      { name: "やさい", domain: "生命・自然", from: [["s2-01:2"]] },
-      { name: "アサガオ", domain: "生命・自然", from: [["s1-02:2"]] }
+      { name: "きせつの もの", domain: "B 地球・自然", from: [["s1-04:2"]] },
+      { name: "いきもの", domain: "A 生命", from: [["s1-03:2"]] },
+      { name: "やさい", domain: "A 生命", from: [["s2-01:2"]] },
+      { name: "アサガオ", domain: "A 生命", from: [["s1-02:2"]] }
     ]
   },
   {
     key: 22, name: "小学部2段階", ruby: "{小学部|しょうがくぶ}2{段階|だんかい}", short: "2", part: "小学部", styleGrade: 1,
     note: "生活:植物や生き物の世話、季節の変化、身近なものの使い方",
     units: [
-      { name: "はなを そだてよう", domain: "生命・自然", from: [["s1-02"]] },
-      { name: "いきものと なかよし", domain: "生命・自然", from: [["s1-03"]] },
-      { name: "きせつと あそぼう", domain: "生命・自然", from: [["s1-04"]] },
-      { name: "がっこう たんけん", domain: "公共施設", from: [["s1-01"]] }
+      { name: "はなを そだてよう", domain: "A 生命", from: [["s1-02"]] },
+      { name: "いきものと なかよし", domain: "A 生命", from: [["s1-03"]] },
+      { name: "きせつと あそぼう", domain: "B 地球・自然", from: [["s1-04"]] },
+      { name: "がっこう たんけん", domain: "D 社会の仕組みと公共施設", from: [["s1-01"]] }
     ]
   },
   {
     key: 23, name: "小学部3段階", ruby: "{小学部|しょうがくぶ}3{段階|だんかい}", short: "3", part: "小学部", styleGrade: 2,
     note: "生活:野菜や生き物を育てる、身近な自然の変化、ものの仕組み(ゴム・風・磁石)、町の施設",
     units: [
-      { name: "やさいを そだてよう", domain: "生命・自然", from: [["s2-01"]] },
-      { name: "いきものを そだてよう", domain: "生命・自然", from: [["s2-03"]] },
-      { name: "うごく おもちゃ", domain: "ものの仕組み", from: [["s2-04"]] },
-      { name: "まち たんけん", domain: "社会の仕組みと公共施設", from: [["s2-02"]] }
+      { name: "やさいを そだてよう", domain: "A 生命", from: [["s2-01"]] },
+      { name: "いきものを そだてよう", domain: "A 生命", from: [["s2-03"]] },
+      { name: "うごく おもちゃ", domain: "C 物質・エネルギー", from: [["s2-04"]] },
+      { name: "まち たんけん", domain: "D 社会の仕組みと公共施設", from: [["s2-02"]] }
     ]
   },
   {
