@@ -21,7 +21,10 @@ const pw = (() => { try { return require('playwright'); } catch (e) { return req
           let pr;
           try { pr = gen.generate(rng, p, { index: i }); } catch (e) { out.push(`${id}/${lv}: ${e.message}`); break; }
           const txt = JSON.stringify(pr).replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+/g, "IMG");
-          if (!pr.answer || !String(pr.answer.display ?? "").trim()) out.push(`${id}/${lv}: 答えがない ${pr.text}`);
+          // 絵で答える(sy.):答えは 図に 赤で 書きこむ(○・線・数字)。赤い ものが 1つも ないのは だめ
+          const redIn = (f) => JSON.stringify(f?.items || []).includes("#d7263d");
+          if (id.startsWith("sy.")) { if (!redIn(pr.answer?.figure) || redIn(pr.figure)) out.push(`${id}/${lv}: 絵の答えがない ${pr.text}`); }
+          else if (!pr.answer || !String(pr.answer.display ?? "").trim()) out.push(`${id}/${lv}: 答えがない ${pr.text}`);
           if (/undefined|NaN|Infinity|\[object/.test(txt)) out.push(`${id}/${lv}: おかしな値 ${txt.slice(0, 200)}`);
           const raw = (pr.figure?.items || []).filter((x) => x.t === "raw").map((x) => x.svg).join("");
           if (/\{[^{}|]+\|[^{}]*\}/.test(raw)) out.push(`${id}/${lv}: 図にふりがな記法`);

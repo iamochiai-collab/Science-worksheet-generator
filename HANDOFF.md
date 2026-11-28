@@ -29,6 +29,10 @@
 - 読みのまちがい(例:日かげ、金星)は `tools/rika/yomi.txt` に `ことば=かきかた` で足す。`tools/rika/yomi-report.txt` に自動でつけた読みの一覧が出る
 - template.html の理科用の変更は `tools/rika/patch_template.py` にまとめてある(算数の template を新しくしたときにもう一度あてる)
 
+- 絵で答える(2026-11-28、`content/ryoji.js`):1・2年の生活科の単元に、種類「絵で答える」(kind: yoji)の小単元を足した。算数・国語の ようじ と同じで、字を書かずに 絵に ○・線で むすぶ・□に数字。答えのページは赤で書きこむ(answer.figure)。★1・★2 は 同じ小単元が2問以上のとき 1問目を「れい」(うすい灰色)に
+  - 5つの形:えらんで○(pickGen)・なかまに ぜんぶ○(groupGen)・ひとつだけ ちがう(oddGen)・せんで むすぶ(matchGen。名前 / いる ところ)・そだつ じゅんばん(orderGen)。絵のなかまは ryoji.js の `def(...)`
+  - 絵は小さめに作り、ページがあくと テンプレートが 1.5ばいまで 大きくする(growFigures)。3問で だいたい1まい
+  - 種類のならびの いちばん前に「絵で答える」(`tools/rika/patch_yoji.py`)。特別支援の小学部の段階にも そのまま入る
 - ホーム(2026-11-26):算数プリントの新しいホーム(ロゴ・3つのタブ・お気に入り・あたらしくなったこと・カードの見本・ページボタン・うごく UI・おしらせポップアップ・下があいたプリントを大きく・まとめて作るの「画面に出す」)を入れた
   - やりかた:社会プリント(算数の template とマージずみ)の マージ前(`bf33656^`)を base、マージ後(`bf33656`)を theirs、理科の template を ours にして `git merge-file` → ぶつかった所は社会の方をとる → `tools/rika/patch_ui.py`(名前・分野べつ・CHANGES・教科のボタン・保存の名前)
   - `assets/ui/`:logo(理科プリント。社会のロゴの「社会」を Noto Sans CJK Black の「理科」にかえた)・タブの絵・bell・new は算数/社会から。分野べつの絵(dm_*)は assets/pic から。how_fav1〜3 は `node tools/rika/favslides.js 出力先` で作った画面

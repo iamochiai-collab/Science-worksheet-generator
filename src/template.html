@@ -33601,6 +33601,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // src/core/sheet.js
   var KINDS9 = {
     // sheetLabel はプリントの見出し用({漢字|かな} の記法。学年の配当漢字に合わせて表示)
+    // 絵で答える(1・2年の生活科・特別支援の小学部):絵に ○・線で むすぶ・□に 数字。あれば いちばん前に出す
+    yoji: { label: "絵で答える", sheetLabel: "", counts: [2, 3, 4, 6], defaultCount: 3 },
     drill: { label: "計算問題", sheetLabel: "{計算|けいさん}{問題|もんだい}", counts: [6, 10, 15], defaultCount: 10 },
     word: { label: "基本問題", sheetLabel: "{基本|きほん}{問題|もんだい}", counts: [6, 10, 15, 20], defaultCount: 10 },
     figure: { label: "図・実験", sheetLabel: "{図|ず}・{実験|じっけん}", counts: [1, 2, 3, 4], defaultCount: 2 },
@@ -33610,8 +33612,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     matome: { label: "まとめプリント", sheetLabel: "まとめプリント", counts: null, defaultCount: null },
     // 練習プリント(理科):図・ことば・○×・えらぶ・計算・記述を1まいにまとめる
     practice: { label: "練習プリント", sheetLabel: "{練習|れんしゅう}プリント", counts: null, defaultCount: null },
-    test: { label: "単元まとめテスト", sheetLabel: "{単元|たんげん}まとめテスト", counts: null, defaultCount: null },
-    yoji: { label: "プリント", sheetLabel: "", counts: [2, 3, 4, 6], defaultCount: 3 }
+    test: { label: "単元まとめテスト", sheetLabel: "{単元|たんげん}まとめテスト", counts: null, defaultCount: null }
   };
   var LEVELS = {
     basic: { label: "★☆☆" },
@@ -40391,7 +40392,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       else counts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], def = 2;
     } else if (gv >= 21) {
       if (el.kind.value === "drill") counts = gv <= 23 ? [4, 6, 10, 15, 20] : [5, 10, 15, 20], def = gv <= 23 ? 6 : 10;
-      else if (el.kind.value === "yoji") counts = [1, 2, 3, 4], def = 2;
+      else if (el.kind.value === "yoji") counts = [2, 3, 4, 6], def = 3;
       else counts = [1, 2, 3, 4], def = 2;
     }
     if (unit?.starts) {
@@ -41010,7 +41011,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var homeGrade = store.get("grade") !== null && GRADES[Number(store.get("grade"))] ? Number(store.get("grade")) : 3;
   var homeLevel = LEVELS[store.get("level")] ? store.get("level") : "basic";
   var SUB_KIND = { drill: "計算", word: "基本", figure: "図・実験", yoji: "え" };
-  var KIND_SHORT = { practice: "練習プリント", drill: "計算問題", word: "基本問題", figure: "図・実験", record: "記録シート", matome: "まとめプリント", test: "まとめテスト", yoji: "プリントを つくる" };
+  var KIND_SHORT = { practice: "練習プリント", drill: "計算問題", word: "基本問題", figure: "図・実験", record: "記録シート", matome: "まとめプリント", test: "まとめテスト", yoji: "絵で答える" };
   var homeEl = $("home");
   $("versionHome").textContent = versionLabel;
   // キャラクターのせりふとポーズ
@@ -41081,6 +41082,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
   var CHANGES = [
+    { d: "26/11/28", t: "絵で答える:「〜は どれ? ○を つけよう」・せんで むすぼう・そだつ じゅんばん(1・2年 生活科・特別支援の 小学部)", g: 2, unit: "s2-01", kind: "yoji" },
     { d: "26/11/26", t: "ChatGPT の 絵を 足す(まちの しせつ・学校の へや・惑星・火山・子宮・ダニエル電池・日本地図 など)", g: 9, unit: "k3-12", kind: "figure" },
     { d: "26/11/26", t: "ホームを 算数プリントと おなじ 形に(ロゴ・3つの タブ・お気に入り・カードの 見本・うごく UI)", tag: "ホーム" },
     { d: "26/11/26", t: "分野べつ:特別支援の 内容を 生命・地球・自然・物質・エネルギーの 分野ごとに 見られる", domain: "生命" },
