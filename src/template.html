@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="第2版(2026-11-26)">
+<meta name="app-version" content="{{VERSION}}">
 <meta name="app-exclude" content="">
 <title>理科プリント</title>
 <link rel="icon" type="image/png" sizes="32x32" href="{{ICON:icon32}}">
@@ -18,9 +18,19 @@
 <meta property="og:image" content="https://iamochiai-collab.github.io/Science-worksheet-generator/ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a6aa1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理科プリント">
 <script>
   // 公開ページ(https)で開いたときは、ホーム画面のアイコンをファイルのほうにする(iPhone・iPad は data URI を使わないことがあるため)
   if (/^https?:/.test(location.protocol)) document.querySelector('link[rel="apple-touch-icon"]').href = "apple-touch-icon.png";
+  // 公開ページでは、オフラインでも ひらけるように する(1回 ひらくと 手もとに ほぞん される)
+  if ((location.protocol === "https:" || location.hostname === "localhost") && "serviceWorker" in navigator) {
+    const mf = document.createElement("link");
+    mf.rel = "manifest"; mf.href = "manifest.webmanifest";
+    document.head.appendChild(mf);
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 </script>
 <style>
 /* ===== 共通(画面・印刷) ===== */
@@ -61,7 +71,7 @@ body {
 .panel h1 { font-size: 16px; margin: 0 8px 4px 0; width: 100%; }
 .panel label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #444; }
 .panel label[hidden] { display: none; }
-.panel select, .panel input[type=number] {
+.panel select, .panel input[type=number], .panel .seed-l input {
   font-size: 15px; padding: 5px 8px; border: 1px solid #aaa; border-radius: 5px; background: #fff; min-width: 120px;
 }
 .panel input[type=number] { width: 110px; }
@@ -74,6 +84,44 @@ body {
 .panel button:disabled { opacity: 0.4; cursor: default; }
 .panel .more, .panel .basic { display: contents; }
 .panel .opt-wrap { display: contents; }
+.opt-search input { width: 11em; }
+.opt-text { display: flex; flex-direction: column; flex-basis: 100%; gap: 2px; }
+.opt-text textarea { width: 100%; max-width: 32em; font: inherit; font-size: 14px; }
+.opt-search input.bad { border-color: #d7263d; background: #fff4f4; }
+.opt-search .opt-note { font-size: 11px; color: #777; margin-left: 4px; }
+.panel button.opt-map { padding: 3px 9px; font-size: 13px; margin-left: 4px; background: #fff; color: #2b3a55; border: 1.5px solid #2b3a55; }
+/* 駅を 地図で えらぶ(地方 → 都道府県 → 市区町村 → 駅。どこでも「ランダム」) */
+.sp-dlg { border: 0; border-radius: 16px; padding: 0; width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 14px 44px rgba(0,0,0,.3); color: #2b3a55; }
+.sp-dlg::backdrop { background: rgba(20, 25, 40, 0.45); }
+.sp-in { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+.sp-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; border-bottom: 1px solid #e3e6ee; flex-wrap: wrap; }
+.sp-head h2 { margin: 0; font-size: 18px; }
+.sp-crumbs { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px; flex: 1; }
+.sp-crumbs button { border: 0; background: none; color: #1d5fbf; cursor: pointer; font: inherit; padding: 2px 4px; text-decoration: underline; }
+.sp-crumbs b { padding: 2px 4px; }
+.sp-body { overflow: auto; padding: 10px 16px; display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.sp-map { flex: 0 0 auto; width: min(330px, 100%); }
+.sp-map svg { width: 100%; height: auto; display: block; }
+.sp-map path { stroke: #fff; stroke-width: 1.2; cursor: pointer; transition: opacity .15s; }
+.sp-map path.off { cursor: default; }
+.sp-map path:hover:not(.off) { opacity: .7; }
+.sp-map .sp-oki { fill: none; stroke: #b9bfcc; stroke-width: 1; }
+.sp-list { flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.sp-list button { border: 1.5px solid #c9cfdc; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; color: #2b3a55; }
+.sp-list button:hover { border-color: #2b3a55; background: #f3f6fb; }
+.sp-list button small { color: #889; margin-left: 3px; font-size: 11px; }
+.sp-list .sp-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
+.sp-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid #e3e6ee; flex-wrap: wrap; }
+.sp-foot .sp-rand { background: linear-gradient(135deg, #ff8a3d, #e5484d); color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: bold; cursor: pointer; }
+.sp-foot .sp-close { margin-left: auto; border: 1.5px solid #2b3a55; background: #fff; color: #2b3a55; border-radius: 999px; padding: 7px 14px; font: inherit; cursor: pointer; }
+.sp-credit { flex-basis: 100%; font-size: 10.5px; color: #99a; }
+.opt-warn { flex-basis: 100%; font-size: 13px; color: #b3261e; background: #fff4f4; border: 1px solid #f0b4b4; border-radius: 6px; padding: 4px 8px; }
+.opt-warn:empty { display: none; }
+.opt-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex-basis: 100%; font-size: 13px; }
+.opt-checks-label { font-weight: 700; margin-right: 2px; }
+.opt-check { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: pointer; }
+.opt-check input { width: 17px; height: 17px; margin: 0; }
+.opt-checks-note { color: #6b7280; font-size: 12px; }
 .panel .more-toggle, .panel .sum-toggle, .panel .buttons .sm { display: none; }
 /* ページの ボタン(下に うかぶ):おすと その ページへ。いま 見ている ページに 色の 板が すべる */
 .pager { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 24px); overflow-x: auto; padding: 5px 8px; background: rgba(255,255,255,.96); border: 1.5px solid #d5d9e2; border-radius: 999px; box-shadow: 0 6px 18px rgba(31,42,64,.18); scrollbar-width: none; }
@@ -182,6 +230,107 @@ body.panel-mini .help { display: none; }
 /* ===== メニュー画面(開いたときの最初の画面) ===== */
 body[data-view="home"] .panel, body[data-view="home"] .preview { display: none; }
 body[data-view="print"] .home { display: none; }
+/* ===== タブレットで とく(プリントとは べつの 学習モード) ===== */
+.solve { display: none; }
+body[data-view="solve"] .home, body[data-view="solve"] .panel, body[data-view="solve"] .preview, body[data-view="solve"] .pager { display: none !important; }
+body[data-view="solve"] > .help, body[data-view="solve"] > .site-footer, body[data-view="solve"] > details, body[data-view="solve"] > footer { display: none !important; }
+body[data-view="solve"] { background: #eef6f1; overflow: hidden; height: 100dvh; overscroll-behavior: none; }
+html:has(body[data-view="solve"]) { overflow: hidden; overscroll-behavior: none; }
+body[data-view="solve"] .solve { display: flex; flex-direction: column; height: 100dvh; box-sizing: border-box; max-width: 1100px; margin: 0 auto; padding: 10px 14px 14px; gap: 10px; overflow: hidden; }
+.mode-sw { display: flex; gap: 0; margin-top: 12px; background: #e9edf3; border-radius: 14px; padding: 4px; position: relative; }
+.mode-sw button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: bold; font-size: 15px; color: #556; padding: 10px 6px; border-radius: 11px; cursor: pointer; position: relative; z-index: 1; transition: color .25s; }
+.mode-sw button.on { color: #fff; }
+.mode-sw .seg-thumb { background: #2b3a55; }
+body[data-mode="tablet"] .mode-sw .seg-thumb { background: #1f9d6b; }
+.mode-note { margin: 8px 2px 0; font-size: 13.5px; color: #17714d; background: #e3f6ec; border-radius: 10px; padding: 8px 12px; line-height: 1.6; }
+.mode-note[hidden] { display: none; }
+body[data-mode="tablet"] .home-units .uk { border-color: #1f9d6b; background: #e9f8f0; color: #17714d; }
+body[data-mode="tablet"] .home-units .uk::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin-right: 3px; vertical-align: -0.25em; background: url({{UI:ic_tablet}}) center / contain no-repeat; }
+body[data-mode="tablet"] .home-units .usb { border-color: #9fd8bf; }
+/* かみ だけの プリント(はって むすぶ など)は タブレットでは 出さない */
+body[data-mode="tablet"] .home-units li:has(> .usb[data-paper]) { display: none; }
+.sv-top { display: flex; align-items: center; gap: 10px; }
+.sv-back { flex: none; font: inherit; font-weight: bold; font-size: 15px; border: 1.5px solid #2b3a55; background: #fff; color: #2b3a55; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.sv-title { flex: 1; min-width: 0; font-weight: bold; font-size: 16px; color: #17714d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-prog { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-weight: bold; color: #2b3a55; font-size: 15px; }
+.sv-bar { width: 110px; height: 8px; border-radius: 99px; background: #cfe3d8; overflow: hidden; }
+.sv-bar i { display: block; height: 100%; width: 0; background: #1f9d6b; border-radius: 99px; transition: width .4s; }
+.sv-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.sv-main[hidden] { display: none !important; }
+.sv-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 3px 14px rgba(0,0,0,.08); padding: 14px 14px 16px; overflow: hidden; position: relative; }
+.sv-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.sv-fit { position: absolute; top: 0; left: 0; }
+svg.sv-touch { touch-action: none; cursor: pointer; }
+svg.sv-touch .bad { animation: svShake .4s; }
+.sv-help.big { font-size: 16px; font-weight: bold; color: #17714d; line-height: 1.6; }
+.sv-ans-tag { margin-right: 6px; }
+.sv-instr { font-size: 17px; font-weight: bold; color: #2b3a55; line-height: 1.6; margin-bottom: 10px; }
+.sv-sheet { width: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; overflow: visible !important; display: block !important; background: transparent !important; }
+.sv-sheet .items { margin: 0 !important; display: block !important; }
+.sv-sheet .item { display: inline-flex; padding: 0 !important; min-height: 0; }
+.sv-sheet .item-no { display: none; }
+.sv-fit { transform-origin: 0 0; display: inline-block; }
+.sv-ctrl { flex: none; }
+.sv-box { display: inline-flex !important; align-items: center; justify-content: center; gap: 1mm; width: auto !important; min-width: 14mm; padding: 0 1.5mm; }
+.sv-unit { font-size: 5mm; font-weight: bold; color: #2b3a55; }
+.sv-fslot { cursor: pointer; }
+.sv-fslot rect { fill: rgba(255,255,255,.85); stroke: #9fb3c8; stroke-width: 0.4; stroke-dasharray: 1.2 0.8; }
+.sv-fslot.on rect { fill: #fff7d6; stroke: #f5b400; stroke-width: 0.8; stroke-dasharray: none; }
+.sv-fslot text { fill: #1d4ed8; font-weight: bold; }
+.sv-fslot.show text, .sv-fslot.bad text { fill: #d7263d; }
+.sv-fslot.bad { animation: svShake .4s; }
+.sv-slot { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 7mm; color: #1d4ed8; background: #fff; border: 0.5mm dashed #9fb3c8; border-radius: 1.5mm; min-width: 10mm; height: 9mm; padding: 0 1mm; transition: background .2s, box-shadow .2s; }
+.sv-sheet .block-no { display: none; }
+.sv-sheet .block-text { font-size: 5.5mm; line-height: 1.7; }
+.sv-sheet .ws-lines { margin-left: 0; }
+.sv-slot.on { background: #fff7d6; box-shadow: 0 0 0 1.2mm #f5b400 inset; }
+.sv-slot.bad { color: #d7263d; animation: svShake .4s; }
+.sv-slot.show { color: #d7263d; }
+@keyframes svShake { 25% { transform: translateX(-2mm); } 75% { transform: translateX(2mm); } }
+.sv-ctrl { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sv-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(100%, 420px); }
+.sv-pad button, .sv-go, .sv-sbtn { font: inherit; font-weight: bold; border: 0; border-radius: 16px; cursor: pointer; touch-action: manipulation; transition: transform .2s cubic-bezier(.34,1.8,.5,1); }
+.sv-pad button { font-size: 30px; padding: 12px 0; background: #fff; color: #2b3a55; box-shadow: 0 3px 0 #c9d3e0; }
+.sv-pad button:active, .sv-go:active, .sv-sbtn:active { transform: scale(.92); transition-duration: .06s; }
+.sv-pad .sv-del { font-size: 18px; background: #f2f4f8; }
+.sv-go { width: min(100%, 420px); font-size: 22px; padding: 14px 0; background: #1f9d6b; color: #fff; box-shadow: 0 4px 0 #157a52; }
+.sv-go:disabled { opacity: .45; }
+.sv-self { display: flex; gap: 12px; width: min(100%, 520px); }
+.sv-sbtn { flex: 1; font-size: 20px; padding: 14px 6px; background: #fff; color: #2b3a55; box-shadow: 0 3px 0 #c9d3e0; }
+.sv-sbtn.ok { background: #ffeef0; color: #d7263d; box-shadow: 0 3px 0 #f2b8c0; }
+.sv-sbtn.ng { background: #eef2ff; color: #3b5bdb; box-shadow: 0 3px 0 #bcc8f5; }
+.sv-help { font-size: 14px; color: #667; text-align: center; }
+.sv-ans { margin-top: 12px; border-top: 2px dashed #f2b8c0; padding-top: 10px; }
+.sv-ans-tag { display: inline-block; background: #d7263d; color: #fff; font-weight: bold; font-size: 13px; border-radius: 99px; padding: 2px 12px; margin-bottom: 6px; }
+.sv-fx { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 50; }
+.sv-fx .mk { font-size: min(52vw, 340px); line-height: 1; font-weight: bold; animation: svPop .9s cubic-bezier(.34,1.6,.5,1) forwards; text-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.sv-fx .mk.ok { color: rgba(215,38,61,.88); }
+.sv-fx .mk img { display: block; width: min(48vw, 300px, 60vh); height: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.15)); }
+.sv-fx .mk.ng img { width: min(30vw, 180px); opacity: .8; }
+.ic { display: inline-block; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; margin-right: 6px; }
+.sv-go .ic { margin: 0 0 0 8px; background: #fff; border-radius: 50%; padding: 4px; width: 1.25em; height: 1.25em; vertical-align: -0.35em; }
+.sv-pad .sv-del .ic { display: block; margin: 0 auto 2px; width: 1.5em; height: 1.5em; }
+.sv-end .sv-top { display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+.sv-end .sv-medal { width: 84px; height: auto; margin-bottom: 8px; animation: svPop .9s cubic-bezier(.34,1.6,.5,1) both; }
+.sv-fx .mk.ng { color: rgba(59,91,219,.85); }
+.sv-fx .say { position: absolute; bottom: 10%; font-size: 28px; font-weight: bold; background: #fff; border-radius: 99px; padding: 8px 24px; box-shadow: 0 4px 14px rgba(0,0,0,.15); animation: svPop .9s cubic-bezier(.34,1.6,.5,1) forwards; }
+@keyframes svPop { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.08); opacity: 1; } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.sv-end { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 22px; box-shadow: 0 3px 14px rgba(0,0,0,.08); padding: 24px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sv-end[hidden] { display: none; }
+.sv-end .chara { width: 150px; height: 170px; }
+.sv-end h2 { margin: 0; font-size: 28px; color: #17714d; }
+.sv-end .sv-score { font-size: 20px; font-weight: bold; color: #2b3a55; }
+.sv-end .sv-marks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 22px; font-weight: bold; }
+.sv-end .sv-marks span { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #f4f6f9; }
+.sv-end .sv-marks .o { color: #d7263d; } .sv-end .sv-marks .x { color: #3b5bdb; }
+.sv-end .sv-btns { display: flex; flex-direction: column; gap: 10px; width: min(100%, 420px); }
+.sv-end .sv-btns button { font: inherit; font-weight: bold; font-size: 18px; padding: 13px; border-radius: 14px; border: 1.5px solid #2b3a55; background: #fff; color: #2b3a55; cursor: pointer; }
+.sv-end .sv-btns button.main { background: #1f9d6b; border-color: #1f9d6b; color: #fff; }
+.sv-work { position: absolute; left: -99999px; top: 0; width: 210mm; visibility: hidden; }
+@media (min-width: 900px) and (min-height: 560px), (orientation: landscape) and (min-width: 700px) { .sv-main { flex-direction: row; align-items: stretch; } .sv-stage { flex: 1; } .sv-ctrl { width: min(400px, 40vw); flex: none; justify-content: center; } }
+@media (max-height: 760px) { .sv-pad { gap: 6px; } .sv-pad button { padding: 4px 0; font-size: 22px; } .sv-go { padding: 9px 0; font-size: 18px; } }
+@media (max-width: 600px) { .sv-pad { gap: 7px; } .sv-pad button { padding: 7px 0; font-size: 26px; } .sv-go { padding: 11px 0; font-size: 20px; } body[data-view="solve"] .solve { padding: 8px 10px 12px; gap: 8px; } .sv-stage { padding: 12px; } }
+@media print { .solve { display: none !important; } }
 .g0 { --gc: #c9457f; } .g7 { --gc: #3d6f8f; } .g8 { --gc: #5a5f9e; } .g9 { --gc: #7a4f6e; } .g1 { --gc: #c8453b; } .g2 { --gc: #c9731e; } .g3 { --gc: #3b8a4c; }
 .g4 { --gc: #23837f; } .g5 { --gc: #2f67b1; } .g6 { --gc: #7150a6; }
 .g21, .g22, .g23 { --gc: #b0476b; } .g24, .g25 { --gc: #3b7d5a; } .g26, .g27 { --gc: #4a5fa0; } .g28 { --gc: #b8641c; } .g29 { --gc: #2f8a96; } .g30 { --gc: #7a4fa3; }
@@ -221,6 +370,84 @@ body[data-view="print"] .home { display: none; }
 .chara-cheer { background-image: url({{CHARA:cheer}}); }
 .chara-maru { background-image: url({{CHARA:maru}}); }
 .chara-think { background-image: url({{CHARA:think}}); }
+.chara-hello { background-image: url({{CHARA:hello}}); }
+.chara-hwhold { background-image: url({{CHARA:hwhold}}); }
+.chara-hwput { background-image: url({{CHARA:hwput}}); }
+.chara-hwdone { background-image: url({{CHARA:hwdone}}); }
+/* ===== まとめて宿題(国語プリントと おなじ。画面の 右はしの つまみ → 何まい 作るか きめる → ふつうに プリントを 出して「入れる」→ まとめて 印刷・PDF) ===== */
+:root { --hwc: #1c8c8a; --hwc-soft: #e3f5f4; }
+.hw-tab { position: fixed; right: 0; top: 38%; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 7px 12px 9px; border: 2px solid var(--hwc); border-right: 0; border-radius: 12px 0 0 12px; background: #fff; color: var(--hwc);
+  font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; box-shadow: -2px 3px 12px rgba(0,0,0,0.12); line-height: 1.25; }
+.hw-tab .hw-tab-t, .hw-tab .hw-tab-s { writing-mode: vertical-rl; letter-spacing: 0.12em; }
+.hw-tab .hw-tab-s { display: none; }
+.hw-tab:hover { background: var(--hwc-soft); }
+.hw-tab:focus-visible { outline: 3px solid #1f2a40; outline-offset: 2px; }
+.hw-tab .hw-tab-chara { width: 40px; height: 64px; }
+.hw-tab .hw-tab-n { font-size: 12px; letter-spacing: 0; background: var(--hwc); color: #fff; border-radius: 999px; padding: 1px 7px; }
+.hw-tab .hw-tab-n:empty { display: none; }
+.hw-bar { position: fixed; right: 12px; bottom: 12px; z-index: 41; width: min(400px, calc(100% - 24px)); background: #fff; color: #1f2a40;
+  border: 2px solid var(--hwc); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,0.2); padding: 10px 12px 10px 78px; font-size: 14px; }
+.hw-bar-chara { position: absolute; left: 6px; bottom: 8px; width: 66px; height: 84px; transform-origin: 50% 100%; }
+.hw-bar-chara.pop { animation: hwpop .5s ease-out; }
+@keyframes hwpop { 0% { transform: scale(0.7) translateY(6px); } 60% { transform: scale(1.12) translateY(-4px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hw-bar-chara.pop { animation: none; } }
+.hw-bar-top { display: flex; align-items: baseline; gap: 8px; }
+.hw-bar-top b { font-size: 15px; color: var(--hwc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.hw-bar-top span { font-weight: bold; white-space: nowrap; }
+.hw-meter { height: 8px; border-radius: 999px; background: #e3e7ee; margin: 6px 0 8px; overflow: hidden; }
+.hw-meter i { display: block; height: 100%; width: 0; background: var(--hwc); border-radius: 999px; transition: width .25s; }
+.hw-bar-btns { display: flex; gap: 6px; }
+.hw-bar button, .hw-items button { font: inherit; font-weight: bold; border-radius: 10px; border: 2px solid var(--hwc); background: var(--hwc); color: #fff; cursor: pointer; }
+.hw-bar-btns button { flex: 1 1 auto; font-size: 14px; padding: 6px 8px; white-space: nowrap; }
+.hw-bar-btns button#hw-open { flex: 0 0 auto; }
+.hw-bar button.secondary { background: #fff; color: var(--hwc); }
+.hw-bar button:disabled { opacity: 0.4; cursor: default; }
+.hw-bar-msg { font-size: 12.5px; color: #5b6475; margin-top: 6px; line-height: 1.45; }
+.hw-bar-msg:empty { display: none; }
+.hw-bar-msg.ok { color: #1f6b3a; font-weight: bold; }
+.hw-bar-msg.ng { color: #8a2d4a; }
+body[data-hw="1"] .preview { padding-bottom: 150px; }
+/* タブレットで とく・ホームの タブレット では 出さない */
+body[data-mode="tablet"] .hw-tab, body[data-mode="tablet"] .hw-bar, body[data-view="solve"] .hw-tab, body[data-view="solve"] .hw-bar { display: none !important; }
+.hw-dlg h2 { display: flex; align-items: center; gap: 8px; }
+.hw-dlg h2 .chara { width: 44px; height: 60px; }
+.hw-dlg input[type=text], .hw-dlg input[type=number] { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 6px; border: 1px solid #aaa; }
+.hw-dlg input[type=number] { width: 100px; }
+.hw-dlg .hint { font-size: 13px; color: #555; line-height: 1.6; margin: 0; }
+.hw-dlg .hint b { color: #1f2a40; }
+.hw-row2 { display: flex; gap: 12px; flex-wrap: wrap; }
+.hw-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; }
+.hw-items li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1.5px solid #dfe3ea; border-radius: 10px; font-size: 14px; background: #fff; }
+.hw-items li.empty { border-style: dashed; color: #999; justify-content: center; }
+.hw-items .hw-no { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; border: 1.5px solid #1f2a40; display: grid; place-items: center; font-size: 12px; font-weight: bold; }
+.hw-items .hw-name { flex: 1; min-width: 0; text-align: left; background: none !important; color: #1f2a40 !important; border: 0 !important; padding: 2px 4px !important;
+  font-weight: normal !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hw-items .hw-name small { color: #5b6475; margin-left: 6px; }
+.hw-items .hw-mv { flex: none; width: 30px; height: 30px; padding: 0; font-size: 13px; background: #fff; color: var(--hwc); }
+.hw-items .hw-mv:disabled { opacity: 0.3; cursor: default; }
+.hw-items .hw-x { border-color: #b8455f; color: #b8455f; }
+.hd-sub .hw-unit { font-weight: bold; margin-right: 6px; }
+.hw-check { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.hw-check input { width: 17px; height: 17px; accent-color: var(--hwc); }
+.hw-state { font-size: 13px; color: #5b6475; min-height: 1em; }
+.hw-state:empty { display: none; }
+.hw-btns { flex-wrap: wrap; }
+.batch-buttons button.hw-stop { background: #fff; border-color: #b8455f; color: #b8455f; margin-right: auto; }
+.hw-btns button:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 760px) {
+  /* スマホは 小さく:絵なし、「まと宿」 */
+  .hw-tab { top: auto; bottom: 120px; padding: 7px 3px 7px 4px; font-size: 12px; gap: 3px; border-width: 1.5px; border-radius: 9px 0 0 9px; }
+  .hw-tab .hw-tab-chara, .hw-tab .hw-tab-t { display: none; }
+  .hw-tab .hw-tab-s { display: inline; letter-spacing: 0.05em; }
+  .hw-tab .hw-tab-n { font-size: 10px; padding: 0 5px; }
+  body[data-hw="1"] .hw-tab { display: none; }
+  .hw-bar { right: 8px; left: 8px; bottom: 8px; width: auto; padding-left: 68px; }
+  .hw-bar-chara { width: 56px; height: 72px; }
+  .hw-btns button { padding: 9px 12px; }
+}
+@media print { .hw-tab, .hw-bar { display: none !important; } body[data-hw="1"] .preview { padding-bottom: 0; } }
+
 .home-top { display: flex; align-items: stretch; gap: 16px; }
 .home-main { flex: 1; min-width: 0; }
 /* 右の列:あたらしく なったこと(上)と キャラ(下。左の わくの 下の はしに そろえる) */
@@ -302,7 +529,7 @@ body[data-view="print"] .home { display: none; }
 .home-mascot .nw-head small { margin-left: 0; flex-basis: 100%; }
 .home-mascot .nw-row { flex-wrap: wrap; row-gap: 1px; }
 .home-mascot .nw-go { margin-left: auto; }
-.home-mascot .nw-text { order: 3; flex-basis: 100%; white-space: normal; }
+.home-mascot .nw-text { order: 3; flex-basis: 100%; white-space: normal; line-height: 1.5; }
 .home-mascot .nw-list { max-height: 168px; }
 .home { --tabc: var(--gc); }
 .home.tab-domain { --tabc: #2f8a96; }
@@ -368,6 +595,13 @@ button.nw-row:hover { background: #fff3c9; }
 .nw-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw-tag.nog { background: #a08a40; }
 .nw-go { flex: none; font-size: 12px; font-weight: bold; color: #2f8a96; white-space: nowrap; }
+.nw-req { display: flex; align-items: center; gap: 8px; margin: 6px 6px 2px 0; padding: 6px 10px; border: 1.5px solid #2f8a96; border-radius: 10px; background: #fff; color: #1f2a40; text-decoration: none; }
+.nw-req:hover { background: #eef8f9; }
+.nw-req-ic { flex: none; font-size: 18px; color: #2f8a96; }
+.nw-req-t { flex: 1; min-width: 0; font-weight: bold; font-size: 13px; line-height: 1.35; }
+.nw-req-t small { display: block; font-weight: normal; font-size: 11px; color: #666; }
+.foot-req { margin-left: 12px; color: #2f6db5; }
+.foot-req[hidden] { display: none; }
 @media (max-width: 600px) {
   .nw-row { flex-wrap: wrap; row-gap: 2px; }
   .nw-go { margin-left: auto; }
@@ -519,6 +753,9 @@ button.nw-row:hover { background: #fff3c9; }
   display: flex;
   flex-direction: column;
 }
+/* A4 よこ(観察カード など):その ページだけ よこに 印刷する */
+.sheet.land { --paper-w: 297mm; --paper-h: 210mm; page: land; }
+@page land { size: A4 landscape; margin: 0; }
 /* 見出し:単元名のカード・番号の星・日にちと名前 */
 .sheet { --frame: #8cc9da; --frame-bg: #f3fafc; --title: #1f6f8b; --box: #3c9fb3; --key: #ef7d00; }
 .sheet-header {
@@ -624,6 +861,7 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .ws-label { font-size: 11pt; flex: none; width: 26pt; padding-bottom: 2pt; white-space: nowrap; }
 .ws-rule { flex: 1; border-bottom: 0.7pt solid #777; height: 100%; }
 
+.seed-l input { width: 17ch; font-variant-numeric: tabular-nums; }
 .sheet-footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 8pt; color: #666; margin-top: 4pt; line-height: 1.2; }
 
 /* 解答ページ */
@@ -671,6 +909,10 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* 1ページにたくさん入れるとき(compact)は、答えの四角を少しひくく */
 .sheet .item.compact .abox.ans { height: 8.5mm; margin-top: 0.3mm; margin-bottom: 0.3mm; }
 .item.compact > .ans-under { margin-top: 0; margin-bottom: 0; }
+/* 1年生が 書きやすい 大きな 答えの 四角(とけいを よむ) */
+.sheet .item.big-ans .abox.ans { height: 15mm; }
+.sheet .item.big-ans.compact .abox.ans { height: 10mm; }
+.item.has-figure.big-ans.compact > .ans-under .abox.ans { max-width: 46mm; }
 .item.has-figure.compact > .ans-under { white-space: nowrap; }
 /* 答えを書く欄を 図の下の まん中に(時計) */
 .item.has-figure.ans-center > .ans-under { align-self: center; margin-left: 0; margin-right: 0; }
@@ -746,6 +988,10 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 /* ===== 答えの四角(1字 1cm 以上) ===== */
 .sheet .abox.ans { height: 11mm; min-width: 12mm; border: 1.5pt solid var(--box); border-radius: 2.2mm; vertical-align: middle; margin: 1mm 0.25em; box-sizing: border-box; }
 .sheet .abox.ans.tall { height: 17mm; }
+/* 答えの 四角を 大きく(くわしい設定「答えの 四角を 大きく」。ようじ〜2年・特別支援):高さ 15mm、はばは 28mm より 小さく しない */
+.sheet.bigbox .abox.ans { height: 15mm; min-width: 28mm; }
+.sheet.bigbox .abox.ans.tall { height: 20mm; }
+.sheet.bigbox .item.compact .abox.ans { height: 11mm; }
 .calc { margin: 1mm 0 1.5mm 0; flex: 0 0 100%; width: 100%; }
 .item > .ans-under { flex: 0 0 100%; }
 /* 図の問題(たてにならぶ)では、答えの行は図の下に(100% の高さにしない) */
@@ -877,6 +1123,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <div class="home-search"><input type="search" id="homeQ" autocomplete="off" enterkeyhint="search" aria-label="単元・小単元をさがす"><button type="button" class="hs-clear" id="homeQClear" hidden>× けす</button><button type="button" class="hn-btn" id="homeNewsBtn" aria-expanded="false"><img src="{{UI:new}}" alt="">あたらしく<b id="homeNewsN"></b></button></div>
   </div>
   <div class="home-found" id="homeFound" hidden></div>
+  <div class="mode-sw" id="modeSw" role="tablist" aria-label="つかいかた">
+    <button type="button" role="tab" data-mode="print"><img class="ic" src="{{UI:ic_print}}" alt="">プリントを つくる</button>
+    <button type="button" role="tab" data-mode="tablet"><img class="ic" src="{{UI:ic_tablet}}" alt="">タブレットで とく</button>
+  </div>
+  <p class="mode-note" id="modeNote" hidden>タブレット学習モード:単元の ボタンを おすと、画面で 1問ずつ とけます(○×も その場で)。ネットが なくても つかえます。</p>
   <div class="home-favs" id="homeFavs" hidden></div>
   <div class="home-tabs" id="homeTabs" role="tablist" aria-label="えらび方"></div>
   <button type="button" class="tk-banner" id="tkBanner" hidden></button>
@@ -897,13 +1148,27 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <div class="home-units" id="homeUnits"></div>
   <div class="home-cheer" aria-hidden="true"><div class="chara chara-cheer"></div><span>まいにち すこしずつ、いっしょに がんばろう！</span></div>
 </section>
+<section class="solve" id="solve" aria-label="タブレットで とく">
+  <div class="sv-top">
+    <button type="button" class="sv-back" id="svBack">← もどる</button>
+    <div class="sv-title" id="svTitle"></div>
+    <div class="sv-prog"><span id="svProg"></span><div class="sv-bar"><i id="svBar"></i></div></div>
+  </div>
+  <div class="sv-main" id="svMain">
+    <div class="sv-stage" id="svStage"></div>
+    <div class="sv-ctrl" id="svCtrl"></div>
+  </div>
+  <div class="sv-end" id="svEnd" hidden></div>
+  <div class="sv-fx" id="svFx" aria-live="polite"></div>
+  <div class="sv-work" id="svWork" aria-hidden="true"></div>
+</section>
 <form class="panel" id="panel" onsubmit="return false;">
   <div class="title-row">
     <button type="button" id="btnHome" class="btn-home">← メニュー</button>
     <div class="chara chara-maru" aria-hidden="true"></div>
     <h1>理科プリント</h1>
     <span class="subtitle" id="subtitle">小学校3〜6年 理科</span>
-    <span class="version" id="version">第2版(2026-11-26)</span>
+    <span class="version" id="version">{{VERSION}}</span>
     <span class="mini-sum" id="miniSum"></span>
     <button type="button" class="btn-mini" id="btnMini" aria-expanded="true" title="設定のパネルを小さくする">▲ 小さく</button>
   </div>
@@ -917,10 +1182,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <label>難易度<select id="level"></select></label>
   <label id="fromWrap" hidden>はじめの かず<select id="from"></select></label>
   <label>問題数<span class="stepper"><button type="button" class="st-btn" data-step="-1" aria-label="1つ へらす">−</button><select id="count"></select><button type="button" class="st-btn" data-step="1" aria-label="1つ ふやす">＋</button></span></label>
+  <label class="seed-l">番号<input type="text" id="seed" inputmode="numeric" autocomplete="off" value="1" title="プリントの 右下の 番号を 入れると、その プリントに なります"></label>
   </div>
   <button type="button" class="more-toggle" id="moreToggle" aria-expanded="false" aria-controls="moreOpts">くわしい設定(答え・ふりがな・ヒントなど) ▼</button>
   <div class="more" id="moreOpts">
-  <label>シード番号<input type="number" id="seed" min="1" max="999999999" step="1"></label>
   <label class="check"><input type="checkbox" id="withAnswers" checked>解答をつける</label>
   <label>答えのページ<select id="ansStyle"><option value="key" selected>プリントに書きこむ</option><option value="list">答えだけの一覧</option></select></label>
   <label class="check"><input type="checkbox" id="trace">お手本(うすい字)をつける</label>
@@ -928,6 +1193,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <label class="check"><input type="checkbox" id="furigana">ふりがなをつける</label>
   <label class="check"><input type="checkbox" id="hints">ヒントをつける</label>
   <label class="check"><input type="checkbox" id="autoFit" checked>下が あいたら 問題を ふやす・図を 大きくする</label>
+  <label class="check"><input type="checkbox" id="bigBox" checked>答えの 四角を 大きく する(ようじ〜2年・特別支援)</label>
   </div>
   <div class="buttons">
     <button type="button" id="btnMake">作成</button>
@@ -936,7 +1202,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     <button type="button" id="btnFav" class="secondary fav-btn" aria-pressed="false" title="この設定を お気に入りに 入れる(この 端末に ほぞん)"><span class="fav-star">☆</span><span class="fav-label">お気に入り</span></button>
     <button type="button" id="btnBatch" class="secondary"><span class="lg">まとめて作る・保存</span><span class="sm">まとめて</span></button>
   </div>
-  <div class="hint">同じシード番号・同じ設定なら同じプリントになります。「作り直し」は新しい番号で作ります。</div>
+  <div class="hint">プリントの 右下の「番号」を 入れると、どの 端末でも 同じ プリントに なります(設定も もどります)。「作り直し」は つぎの 番号で 作ります。</div>
   <div class="msg" id="msg"></div>
 </form>
 <noscript class="noscript">この開き方では動きません(JavaScript が止まっています)。iPad は「ファイル」で 理科プリント.html を長押し →「共有」→「Microsoft Edge」で開いてください。パソコンは Edge か Chrome で開いてください。</noscript>
@@ -967,22 +1233,76 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     </div>
   </form>
 </dialog>
+<!-- まとめて宿題(国語プリントと おなじ):右はしの つまみ → 題と まい数 → いつもの ように プリントを 出して「入れる」→ 一覧から まとめて 印刷・PDF -->
+<button type="button" class="hw-tab" id="hw-tab" aria-label="まとめて宿題" aria-haspopup="dialog" title="何まいかの プリントを えらんで、1つの 宿題に まとめます">
+  <span class="chara chara-hwhold hw-tab-chara" aria-hidden="true"></span>
+  <span class="hw-tab-t">まとめて宿題</span><span class="hw-tab-s" aria-hidden="true">まと宿</span><span class="hw-tab-n" id="hw-tab-n"></span>
+</button>
+<div class="hw-bar" id="hw-bar" hidden role="region" aria-label="まとめて宿題">
+  <span class="chara chara-hwhold hw-bar-chara" id="hw-bar-chara" aria-hidden="true"></span>
+  <div class="hw-bar-top"><b id="hw-bar-title"></b><span id="hw-bar-count"></span></div>
+  <div class="hw-meter" aria-hidden="true"><i id="hw-meter"></i></div>
+  <div class="hw-bar-btns">
+    <button type="button" id="hw-add">＋ この プリントを 入れる</button>
+    <button type="button" class="secondary" id="hw-open">一覧・印刷</button>
+  </div>
+  <div class="hw-bar-msg" id="hw-bar-msg" aria-live="polite"></div>
+</div>
+<dialog class="batch hw-dlg" id="hw-start">
+  <form class="batch-form" method="dialog" onsubmit="return false;">
+    <h2><span class="chara chara-hwhold" aria-hidden="true"></span>まとめて宿題</h2>
+    <p class="hint">何まいかの プリントを えらんで、1つの 宿題に まとめます。<br>
+      ① 題と まい数を きめる → ② いつもの ように プリントを 出して <b>「＋ この プリントを 入れる」</b>を おす → ③ そろったら <b>「一覧・印刷」</b>から まとめて 印刷・PDF。</p>
+    <label class="batch-row">題(どの ページの 上にも 出ます)
+      <input type="text" id="hw-title" maxlength="20" value="冬休みの 宿題">
+    </label>
+    <label class="batch-row">何まい 作る？
+      <input type="number" id="hw-n" min="1" max="60" value="10">
+    </label>
+    <div class="batch-buttons">
+      <button type="button" class="secondary" id="hw-start-close">とじる</button>
+      <button type="button" id="hw-go">はじめる</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="batch hw-dlg" id="hw-list">
+  <form class="batch-form" method="dialog" onsubmit="return false;">
+    <h2><span class="chara chara-hwhold" id="hw-list-chara" aria-hidden="true"></span>まとめて宿題 の 一覧</h2>
+    <div class="hw-row2">
+      <label class="batch-row" style="flex:1;min-width:180px">題
+        <input type="text" id="hw-title2" maxlength="20">
+      </label>
+      <label class="batch-row">まい数
+        <input type="number" id="hw-n2" min="1" max="60">
+      </label>
+    </div>
+    <ol class="hw-items" id="hw-items"></ol>
+    <label class="hw-check"><input type="checkbox" id="hw-ans"> 答えの ページを うしろに まとめて つける</label>
+    <div class="hw-state" id="hw-state" aria-live="polite"></div>
+    <div class="batch-buttons hw-btns">
+      <button type="button" class="hw-stop" id="hw-stop">まとめて宿題を やめる</button>
+      <button type="button" class="secondary" id="hw-list-close">とじる</button>
+      <button type="button" class="secondary" id="hw-show">画面に 出す・印刷</button>
+      <button type="button" id="hw-pdf">PDF</button>
+    </div>
+  </form>
+</dialog>
 <!-- おしらせ(アップデートの しょうかい)。NOTICE.until まで ホームを ひらいた ときに 出す。「今後 表示しない」で もう 出さない -->
 <dialog class="notice" id="noticeDlg" aria-labelledby="ntTitle">
   <div class="nt-head">
-    <div class="nt-htext"><span class="nt-badge">ご要望に合わせて！</span><small class="nt-kind">アップデートの おしらせ</small><h2 id="ntTitle"><span>「お気に入り」が</span> <span>できました</span></h2></div>
-    <div class="nt-chara"><span class="nt-bubble">つかってみてね！</span><span class="chara chara-idea" aria-hidden="true"></span></div>
+    <div class="nt-htext"><span class="nt-badge">長期休み前に！</span><small class="nt-kind">アップデートの おしらせ</small><h2 id="ntTitle"><span>「まとめて宿題」が</span> <span>できました</span></h2></div>
+    <div class="nt-chara"><span class="nt-bubble">まとめて 作ろう！</span><span class="chara chara-hwhold" aria-hidden="true"></span></div>
   </div>
-  <p class="nt-lead">よく つかう プリントを ★で とうろくすると、ホームから すぐ 作れます。</p>
+  <p class="nt-lead">えらんだ プリントを 1つの 宿題に まとめて、印刷・PDF に できます。冬休みの 宿題づくりに どうぞ。</p>
   <div class="nt-show" id="ntShow">
     <div class="nt-track">
-      <figure><img src="{{UI:how_fav1}}" alt="プリントの 画面の ☆ ボタン"><figcaption><b>1</b>プリントの 画面で「☆」(お気に入り)を おす</figcaption></figure>
-      <figure><img src="{{UI:how_fav2}}" alt="★に かわった ボタンと メッセージ"><figcaption><b>2</b>「★」に かわったら とうろく できました</figcaption></figure>
-      <figure><img src="{{UI:how_fav3}}" alt="ホームの お気に入り"><figcaption><b>3</b>ホームの いちばん 上の「★お気に入り」を おすと、すぐ 作れます</figcaption></figure>
+      <figure><img src="{{UI:how_hw1}}" alt="右はしの まとめて宿題と、題と まい数を きめる 画面"><figcaption><b>1</b>右はしの「まとめて宿題」を おして、題と まい数を きめる</figcaption></figure>
+      <figure><img src="{{UI:how_hw2}}" alt="プリントの 画面の「＋ この プリントを 入れる」"><figcaption><b>2</b>いつもの ように プリントを 出して「＋ この プリントを 入れる」を おす</figcaption></figure>
+      <figure><img src="{{UI:how_hw3}}" alt="まとめて宿題の 一覧"><figcaption><b>3</b>そろったら「一覧・印刷」から まとめて 印刷・PDF。どの ページも 上に「冬休みの 宿題」と 通し番号が 出る</figcaption></figure>
     </div>
   </div>
   <div class="nt-nav"><button type="button" class="nt-arr" data-d="-1" aria-label="まえ">‹</button><span class="nt-dots" id="ntDots"></span><button type="button" class="nt-arr" data-d="1" aria-label="つぎ">›</button></div>
-  <p class="nt-note">※ この 端末(ブラウザ)に ほぞん されます。はずす ときは もう いちど ★を おすか、ホームの「×」を おします。</p>
+  <p class="nt-note">※ 入れた プリントは この 端末(ブラウザ)に ほぞん されます。タブレットで とく の ときは 出ません。</p>
   <div class="nt-btns"><button type="button" class="secondary" id="ntHide">今後 表示しない</button><button type="button" id="ntClose" autofocus>とじる</button></div>
 </dialog>
 <details class="help" id="help">
@@ -990,8 +1310,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   <ol>
     <li><b>作り方</b> 学年 → 単元 → 種類 → 難易度 → 問題数を選んで「作成」。下に A4 の形で出ます。「印刷」で印刷の画面が開きます。</li>
     <li><b>特別支援学校の段階</b> メニューの「特別支援学校 各段階のプリントは こちら！」をおすと、知的障害の特別支援学校の学習指導要領(小学部は生活、中学部・高等部は理科)の段階(小学部1〜3段階・中学部1・2段階・高等部1・2段階)でえらべます。段階の内容(A 数と計算、B 図形 など)ごとに、問題を少なめ・字を大きめにしたプリントができます。小学部1・2段階は、ある・ない、おなじものをむすぶ、なかまあつめ、おおきい・ちいさい(1もんに 1つの くらべ) などの絵のプリントです。お金は、小学部2段階(1円・10円)→3段階(いくらかな・ぜんぶで いくら・ちょうど はらう)→中学部1段階(1000円まで・おつり)→2段階(おさつ・2つ買ったときのおつり)と少しずつ広げています。高等部の「くらし」(くらしの数学)は、買い物・料理・予定・時間・お金の使い方・荷物・電気・通勤・仕事・給与明細など、毎日のくらしや働くときの場面の問題です(数や場面は毎回かわります)。</li>
-    <li><b>小単元</b> 単元の中の小単元(たとえば「電気の通り道」の「明かりがつくつなぎ方」)だけのプリントも作れます。メニューの単元の「小単元をえらぶ」から、または上の「小単元」でえらびます。</li>
-    <li><b>作り直しとシード番号</b> 「作り直し」を押すと別の問題になります。プリント左下の「No.」がシード番号(星の中の数字はページの番号)で、同じ番号・同じ設定なら同じプリントになります(先生用と児童用、やり直し用などに)。</li>
+    <li><b>小単元</b> 単元の中の小単元(たとえば「電気の通り道」の「明かりがつくつなぎ方」)だけのプリントも作れます。メニューの単元の「小単元をえらぶ」から、または上の「小単元」でえらびます。見出しは「単元名 番号」と「◎ 小単元名」になります。「まとめて作る」と組み合わせると、同じ小単元のプリントを何まいも作れます。</li>
+    <li><b>作り直しと番号</b> 「作り直し」を押すと別の問題になります。プリント右下の「番号」に 学年・単元・設定と 問題の 番号が 入って います。くわしい設定の「番号」に 入れると、同じ プリントに なります(先生用と児童用、やり直し用などに)。星の中の数字はページの番号です。</li>
     <li><b>解答</b> 問題のページのあとに付きます。「答えのページ」が「プリントに書きこむ」のときは、問題のプリントと同じページに答えをオレンジの字で書きこんだ形になります(1ページずつ対応)。「答えだけの一覧」にすると、答えを短くまとめたページになります。「解答をつける」を外すと付きません。</li>
     <li><b>お手本(うすい字)</b> つけると、それぞれの大問の(1)に答えをうすい字で入れます。なぞって書き方をたしかめてから、つづきの問題をときます(まとめテストにはつきません)。</li>
     <li><b>習っていない漢字は使わない</b> 上の学年の漢字はもともとひらがなです。これをつけると、その学年で習う漢字もひらがなにします。まだ習っていない時期に使ってください(小学校のプリントだけ)。</li>
@@ -1003,7 +1323,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
 </details>
 <div class="preview" id="preview"></div>
 <nav class="pager" id="pager" aria-label="ページ" hidden></nav>
-<footer class="site-footer">理科プリント <span id="versionFoot">第2版(2026-11-26)</span></footer>
+<footer class="site-footer">理科プリント <span id="versionFoot">{{VERSION}}</span><a id="footReq" class="foot-req" target="_blank" rel="noopener" hidden>プリントの リクエスト</a></footer>
 <script>
 (() => {
   // src/core/rng.js
@@ -1040,6 +1360,118 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   function randomSeed() {
     return Math.floor(Math.random() * 9e5) + 1e5;
+  }
+  /* ===== プリントの 番号(国語プリントと おなじ しくみ):設定 + 問題の 番号(シード)を 1つの 数に =====
+     数 = (設定の 数 × 2 + 自分で 入れた 字が あるか) × 1000000 + シード。さいごに 2けたの たしかめ(÷97 の あまり)。4けたずつ「-」で 区切る。
+     設定は CODE_STEPS の じゅん(さきに 出る ものほど 下の けた)。それぞれ きまった 大きさ(r)の けたに 入れる ので、
+     単元や 小単元・えらぶ ものが ふえても、前の 番号は かわらない。新しい 設定は かならず うしろに 足す。
+     ふつうの えらび(さいしょの もの・チェックの きまり)は 0 なので、番号が みじかく なる。 */
+  var curSeed = 1;
+  var CODE_CHECKS = ["withAnswers", "trace", "excludeCurrent", "furigana", "hints", "autoFit", "bigBox"];
+  function codeSteps() {
+    const idx = (sel) => Math.max(0, sel.selectedIndex);
+    const setIdx = (sel, i) => { if (i >= sel.options.length || sel.options[i].disabled) return false; sel.selectedIndex = i; return true; };
+    // 問題数は「ふつうの 数」から いくつ ずれて いるか(ふつうなら 0)
+    const cores = () => [...el.count.options].filter((o) => !o.dataset.base).map((o) => o.value);
+    const steps = [
+      { r: 40, get: () => Number(el.grade.value), set: (v) => GRADES[v] && [...el.grade.options].some((o) => o.value === String(v) && !o.disabled) ? (el.grade.value = String(v), refreshUnits(), true) : false },
+      { r: 32, get: () => idx(el.unit), set: (v) => setIdx(el.unit, v) && (refreshKinds(), true) },
+      { r: 32, on: () => !el.subWrap.hidden, get: () => Number(el.subunit.value) || 0, set: (v) => [...el.subunit.options].some((o) => o.value === String(v)) && (el.subunit.value = String(v), refreshSubKinds(), true) },
+      { r: 8, get: () => idx(el.kind), set: (v) => setIdx(el.kind, v) && (refreshCounts(), true) },
+      { r: 4, get: () => idx(el.level), set: (v) => setIdx(el.level, v) },
+      { r: 128, on: () => !el.fromWrap.hidden, get: () => idx(el.from), set: (v) => setIdx(el.from, v) && (refreshCounts(), true) },
+      { r: 64, on: () => !el.count.disabled, get: () => {
+        const cs = cores(), i = cs.indexOf(String(countBase())), d = Math.max(0, cs.indexOf(el.count.dataset.def || ""));
+        return i < 0 ? 0 : (i - d + 64) % 64;
+      }, set: (v) => {
+        const cs = cores(), d = Math.max(0, cs.indexOf(el.count.dataset.def || "")), i = (v + d) % 64;
+        if (i >= cs.length) return false;
+        el.count.value = cs[i];
+        return true;
+      } },
+      { r: 4, get: () => idx(el.ansStyle), set: (v) => setIdx(el.ansStyle, v) }
+    ];
+    for (const id of CODE_CHECKS) steps.push({ r: 2, get: () => el[id].checked === el[id].defaultChecked ? 0 : 1, set: (v) => (el[id].checked = v ? !el[id].defaultChecked : el[id].defaultChecked, true) });
+    // 小単元の えらべる 設定(画面の じゅん)。字を 入れる ものは 番号に 入らない
+    const w = $("optWrap");
+    for (const s2 of w.querySelectorAll("select")) steps.push({ r: 64, get: () => idx(s2), set: (v) => setIdx(s2, v) });
+    for (const c2 of w.querySelectorAll(".opt-checks input[type=checkbox]")) steps.push({ r: 2, get: () => c2.checked ? 1 : 0, set: (v) => (c2.checked = !!v, true) });
+    return steps;
+  }
+  var codeTexts = () => [...$("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")].filter((i2) => i2.value.trim());
+  function codeOf(seed) {
+    let P = 0n, mul = 1n;
+    for (const st of codeSteps()) {
+      if (st.on && !st.on()) continue;
+      const v = Math.min(st.r - 1, Math.max(0, st.get()));
+      P += BigInt(v) * mul;
+      mul *= BigInt(st.r);
+    }
+    const texts = codeTexts();
+    const V = (P * 2n + (texts.length ? 1n : 0n)) * 1000000n + BigInt(Math.max(1, Math.min(999999, seed || 1)));
+    const s = String(V * 100n + V % 97n).padStart(8, "0");
+    if (texts.length) {
+      try {
+        const m = JSON.parse(store.get("codeText") || "{}");
+        delete m[s];
+        m[s] = Object.fromEntries(texts.map((i2) => [i2.dataset.opt, i2.value]));
+        const ks = Object.keys(m);
+        for (const k of ks.slice(0, Math.max(0, ks.length - 300))) delete m[k];
+        store.set("codeText", JSON.stringify(m));
+      } catch (e) {
+      }
+    }
+    return s;
+  }
+  var codeFmt = (s) => s.match(/.{1,4}/g).join("-");
+  var seedCode = (seed) => codeFmt(codeOf(seed));
+  // 番号 → 画面の 設定。うまく いかない ときは 理由の 文を かえす
+  function codeApply(str) {
+    const s = String(str).replace(/\D/g, "");
+    if (s.length < 7) return "番号が ちがう ようです。もう一度 たしかめて ください。";
+    const c = BigInt(s);
+    let V = c / 100n;
+    if (V % 97n !== c % 100n) return "番号が ちがう ようです。もう一度 たしかめて ください。";
+    const seed = Number(V % 1000000n) || 1;
+    V /= 1000000n;
+    const text = V % 2n === 1n;
+    V /= 2n;
+    const snap = { f: formSnap(), from: el.from.value, ans: el.ansStyle.value, ch: CODE_CHECKS.map((id) => el[id].checked) };
+    let ok = true;
+    // 1つ 入れる たびに 画面が かわる(単元の 一覧 など)ので、そのつど つぎの けたを しらべる
+    for (let i = 0; ; i++) {
+      const steps = codeSteps();
+      if (i >= steps.length) break;
+      const st = steps[i];
+      if (st.on && !st.on()) continue;
+      const v = Number(V % BigInt(st.r));
+      V /= BigInt(st.r);
+      if (!st.set(v)) { ok = false; break; }
+    }
+    if (!ok || V !== 0n) {
+      formRestore(snap.f);
+      el.from.value = snap.from;
+      el.ansStyle.value = snap.ans;
+      CODE_CHECKS.forEach((id, k) => el[id].checked = snap.ch[k]);
+      return "この 番号の プリントは 見つかりません(番号が ちがうか、プリントの しゅるいが かわった かも しれません)。";
+    }
+    let msg = "";
+    if (text) {
+      let t = null;
+      try {
+        t = JSON.parse(store.get("codeText") || "{}")[s];
+      } catch (e) {
+        t = null;
+      }
+      if (t) {
+        for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (t[i2.dataset.opt] != null) i2.value = t[i2.dataset.opt];
+      } else msg = "この プリントは 自分で 入れた 字(駅の 名前 など)を つかって います。字は 番号に 入らないので、入れなおして ください。";
+    }
+    for (const id of ["ansStyle", "autoFit", "bigBox"]) {
+      if (id === "ansStyle") store.set("ansStyle", el.ansStyle.value);
+      else store.set(id, el[id].checked ? "1" : "0");
+    }
+    return { seed, msg };
   }
 
   // src/core/fraction.js
@@ -4212,12 +4644,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
                   ["{百分率|ひゃくぶんりつ}(%)", ...segs.map(() => ""), "100"]
                 ]
               },
-              { type: graph, segments: [] }
+              { type: graph, segments: [], pad: true }
             ]
           },
           answer: {
-            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) ${kind}は(1)の{割合|わりあい}で{区切|くぎ}る`,
-            value: { pcts: segs.map((s) => s.pct) }
+            display: `(1) ${segs.map((s, i) => `${s.label} ${counts[i]}÷${N3}＝${divText(String(counts[i]), String(N3), 2)}　${s.pct}%`).join("、")}　(2) {下|した}の${kind}`,
+            value: { pcts: segs.map((s) => s.pct) },
+            // 答えの ページ:表に 百分率、グラフは 赤で 区切る
+            figure: {
+              type: "multi",
+              items: [
+                { type: "table", head: ["{種類|しゅるい}", ...segs.map((s) => s.label), "{合計|ごうけい}"], rows: [[`{数|かず}(${th.unit})`, ...counts.map(String), String(N3)], ["{百分率|ひゃくぶんりつ}(%)", ...segs.map((s) => String(s.pct)), "100"]] },
+                { type: graph, segments: segs, color: "#d7263d", pad: true }
+              ]
+            }
           },
           workspace: { type: "none" },
           meta: { graph, N: N3, segs, counts }
@@ -4464,7 +4904,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const cols = d + 1;
     return {
       figure: { type: "hissan", rows: rows.map(String), op, digits: d, work, places, cell: cols <= 5 ? 9 : 8.5 },
-      cols: cols <= 5 ? 3 : 2
+      // 5マス(3けたの たし算 など)は 3れつだと はばが たりず ちぢんで しまうので 2れつ(どの ページも 同じ 大きさに)
+      cols: cols <= 4 ? 3 : 2
     };
   }
   function hissanGrid(rows, op, opts = {}) {
@@ -9107,7 +9548,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           key: `fp:${segs.map((s) => `${s.a.join(",")}-${s.b.join(",")}`).join("/")}`,
           text: "{平行|へいこう}（　　　　　　　）[[br]]{垂直|すいちょく}（　　　　　　　）",
           figure: { type: "draw", w: W, h: H, items },
-          answer: { display: `{平行|へいこう} ${pairText(P3)}　{垂直|すいちょく} ${pairText(Q3)}`, value: { par: P3, perp: Q3 } },
+          answer: { display: `{平行|へいこう} ${pairText(P3)}　{垂直|すいちょく} ${pairText(Q3)}`, fills: [pairText(P3), pairText(Q3)], value: { par: P3, perp: Q3 } },
           workspace: { type: "none" },
           meta: { dirs: segs.map((s) => s.d) }
         };
@@ -13088,7 +13529,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           key: `das:${A}${op}${B}`,
           text: `${A}${op}${B}＝`,
           figure: { type: "hissan", rows: [A, B], op, digits, work: 0, places, cell: digits + 1 <= 5 ? 9 : 8.5 },
-          cols: digits + 1 <= 5 ? 3 : 2,
+          cols: digits + 1 <= 4 ? 3 : 2,
           answer: { display: D8(r, 3), value: D8(r, 3) },
           workspace: { type: "none" },
           meta: { op }
@@ -14754,7 +15195,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           key: `ha:${a}+${b}`,
           text: `${a}＋${b}＝`,
           figure: hissanFig(a, b, "＋", digits),
-          cols: digits + 1 <= 5 ? 3 : 2,
+          cols: digits + 1 <= 4 ? 3 : 2,
           answer: { display: String(s), value: s },
           workspace: { type: "none" },
           meta: { carry: want }
@@ -14806,7 +15247,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           key: `hs:${a}-${b}`,
           text: `${a}－${b}＝`,
           figure: hissanFig(a, b, "－", digits),
-          cols: digits + 1 <= 5 ? 3 : 2,
+          cols: digits + 1 <= 4 ? 3 : 2,
           answer: { display: String(d), value: d },
           workspace: { type: "none" },
           meta: { borrow: want }
@@ -23391,17 +23832,30 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var textW3 = (s, size) => [...s].reduce((a, ch) => a + charW2(ch), 0) * size;
   var BOX = { box: true };
   var WBOX = { box: true, w: 26 };
-  function qLines(x, y, lines2, { size = 5.2, gap = 11.5, bw = 11, bh = 9 } = {}) {
+  // mid:四角を 文字の たての まん中に そろえる(大きな 四角の とき)
+  // 「答えの 四角を 大きく」(bigBox。つくる ときに render が きめる)なら 図の 中の 四角も 大きく
+  var bigFigBox = true;
+  function qLines(x, y, lines2, o = {}) {
+    const B = bigFigBox ? { size: 5.6, gap: 18, bw: 24, bh: 14, mid: true } : { size: 5.2, gap: 11.5, bw: 11, bh: 9, mid: false };
+    const { size, gap, bw, bh, mid } = { ...B, ...o };
     const items = [];
-    let maxW = 0;
+    let maxW = 0, lastPre = "";
     lines2.forEach((parts, li) => {
       const base = y + li * gap;
       let cx = x;
+      // 「(1) 「あ」は」の 次の 行「　 「い」は」は、「(1) 」の はばだけ あけて 字と 四角を そろえる
+      if (typeof parts[0] === "string") {
+        const pre = /^\(\d+\) ?/.exec(parts[0]);
+        if (pre) lastPre = pre[0];
+        else if (lastPre && /^[　 ]+/.test(parts[0])) parts = [{ pad: textW3(lastPre, size) }, parts[0].replace(/^[　 ]+/, ""), ...parts.slice(1)];
+      }
       for (const p of parts) {
-        if (p && p.box) {
+        if (p && p.pad) cx += p.pad;
+        else if (p && p.box) {
           const w2 = p.w || bw;
           cx += 1.2;
-          items.push({ t: "poly", pts: [[cx, base - bh + 1.8], [cx + w2, base - bh + 1.8], [cx + w2, base + 1.8], [cx, base + 1.8]], w: 0.5, lead: true });
+          const top = mid ? base - size * 0.36 - bh / 2 : base - bh + 1.8;
+          items.push({ t: "poly", pts: [[cx, top], [cx + w2, top], [cx + w2, top + bh], [cx, top + bh]], w: 0.5, lead: true, abox: true });
           cx += w2 + 1.2;
         } else {
           items.push({ t: "text", x: cx, y: base, s: p, size, anchor: "start", halo: false });
@@ -23717,12 +24171,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const name = (i) => `「${LABELS8[i]}」`;
       const lines2 = ls.map((_, i) => [`${i ? "　 " : "(1) "}${name(i)}は　ますの`, BOX, "こぶん"]);
       const ans = [`(1) ${ls.map((L3, i) => `「${LABELS8[i]}」${L3}こぶん`).join("、")}`];
-      let extra;
+      let extra, bf;
       if (p.n === 2) {
         const lg = ls[0] > ls[1] ? 0 : 1;
         lines2.push(["(2) ", BOX, "の　ほうが　ますの", BOX, "こぶん　ながい"]);
         ans.push(`(2) 「${LABELS8[lg]}」の ほうが ${Math.abs(ls[0] - ls[1])}こぶん ながい`);
         extra = { longer: lg, diff: Math.abs(ls[0] - ls[1]) };
+        bf = [...ls.map(String), LABELS8[lg], String(extra.diff)];
       } else {
         const lg = ls.indexOf(Math.max(...ls));
         lines2.push(["(2) いちばん　ながいのは", BOX]);
@@ -23730,6 +24185,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         lines2.push([`(3) ${name(i)}は　${name(j)}より　ますの`, BOX, "こぶん　ながい"]);
         ans.push(`(2) 「${LABELS8[lg]}」`, `(3) ${ls[i] - ls[j]}こぶん`);
         extra = { longest: lg, pair: [i, j], diff: ls[i] - ls[j] };
+        bf = [...ls.map(String), LABELS8[lg], String(ls[i] - ls[j])];
       }
       const q2 = qLines(4, gh + 9, lines2);
       items.push(...q2.items);
@@ -23738,7 +24194,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         softKey: String(ls[0]),
         text: "ひもの　ながさを、[[br]]ますの　いくつぶんで　くらべます。",
         figure: { type: "draw", w: Math.max(X06 + COLS6 * CELL11 + 2, q2.w + 6), h: gh + 9 + q2.h, items },
-        answer: { display: ans.join("　"), value: { ls, ...extra } },
+        answer: { display: ans.join("　"), value: { ls, ...extra }, boxFills: bf },
         workspace: { type: "none" },
         meta: { ls, st }
       };
@@ -23804,28 +24260,40 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const fh = 2 + p.n * ROWH2;
       const unit = type === "train" ? "りょう" : "こぶん";
       const name = (i) => `「${LABELS8[i]}」`;
-      const lines2 = cs.map((_, i) => type === "train" ? [`${i ? "　 " : "(1) "}${name(i)}は`, BOX, "りょう"] : [`${i ? "　 " : "(1) "}${name(i)}は　けしごむ`, BOX, "こぶん"]);
+      // (1) の 四角の 位置を そろえる(2行め からは「(1) 」の はばだけ あける)
+      const lead = (i) => i ? { pad: textW3("(1)", 5.6) } : "(1)";
+      const lines2 = cs.map((_, i) => type === "train" ? [lead(i), `${name(i)}は`, BOX, "りょう"] : [lead(i), `${name(i)}は　けしごむ`, BOX, "こぶん"]);
       const ans = [`(1) ${cs.map((c, i) => `${name(i)}${c}${unit}`).join("、")}`];
-      let extra;
+      let extra, fills;
       if (p.n === 2) {
         const lg = cs[0] > cs[1] ? 0 : 1, d = Math.abs(cs[0] - cs[1]);
-        lines2.push(["(2) ", BOX, "の　ほうが", type === "train" ? "" : "　けしごむ", BOX, type === "train" ? "りょうぶん　ながい" : "こぶん　ながい"]);
+        if (type === "train") lines2.push(["(2) ", BOX, "の　ほうが", BOX, "りょうぶん　ながい"]);
+        // けしごむは よこに 長いので 2行に
+        else lines2.push(["(2) ", BOX, "の　ほうが"], [{ pad: textW3("(2) ", 5.6) }, "けしごむ", BOX, "こぶん　ながい"]);
         ans.push(`(2) ${name(lg)}の ほうが ${d}${type === "train" ? "りょうぶん" : "こぶん"} ながい`);
         extra = { longer: lg, diff: d };
+        fills = [...cs.map(String), LABELS8[lg], String(d)];
       } else {
         const lg = cs.indexOf(Math.max(...cs)), sh = cs.indexOf(Math.min(...cs));
-        lines2.push(["(2) いちばん　ながいのは", BOX, "　いちばん　みじかいのは", BOX]);
+        // よこに ならべると 長すぎるので 2行に
+        const L1 = "いちばん　ながいのは", L2 = "いちばん　みじかいのは";
+        lines2.push(["(2)", L1, { pad: textW3(L2, 5.6) - textW3(L1, 5.6) }, BOX], [{ pad: textW3("(2)", 5.6) }, L2, BOX]);
         ans.push(`(2) ながい ${name(lg)}、みじかい ${name(sh)}`);
         extra = { longest: lg, shortest: sh };
+        fills = [...cs.map(String), LABELS8[lg], LABELS8[sh]];
       }
-      const q2 = qLines(4, fh + 8, lines2.map((l) => l.filter((x) => x !== "")));
+      // 四角は 1年生が 書きやすい 大きさ(よこ 24 × たて 14)。正方形に ちかいので「こたえ」の 線は 出ない
+      const q2 = qLines(4, fh + 12, lines2.map((l) => l.filter((x) => x !== "")));
       items.push(...q2.items);
+      const fig = { type: "draw", w: Math.max(X07 + p.max * unitW + 2, q2.w + 6), h: fh + 12 + q2.h + 6, items };
       return {
         key: `lu:${type}:${cs.join(",")}`,
         softKey: type,
         text: type === "train" ? "でんしゃの　ながさを　くらべます。" : "ひもの　ながさを、[[br]]おなじ　けしごむで　はかりました。",
-        figure: { type: "draw", w: Math.max(X07 + p.max * unitW + 2, q2.w + 6), h: fh + 8 + q2.h, items },
-        answer: { display: ans.join("　"), value: { cs, ...extra } },
+        figure: fig,
+        noAnswerBox: true,
+        // こたえの ページは 四角に 答えを 書きこむ
+        answer: { display: ans.join("　"), value: { cs, ...extra }, boxFills: fills },
         workspace: { type: "none" },
         meta: { type, cs }
       };
@@ -24005,23 +24473,26 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const rows = Math.max(...counts) + 1;
       const g3 = picGraph(4, 1, kinds, counts, rows, { mode: "icon", icon, names: kinds.map((k) => ICONS[k].name) });
       const items = [...g3.items];
-      const lines2 = [], ans = [], val2 = {};
+      const lines2 = [], ans = [], val2 = {}, bf = [];
       for (const ask of p.asks) {
         const no2 = `(${lines2.length + 1}) `;
         if (ask === "count") {
           const c = rng.int(0, p.n - 1);
           lines2.push([`${no2}${nm(kinds[c])}は`, BOX, "こ"]);
           ans.push(`${no2}${counts[c]}こ`);
+          bf.push(String(counts[c]));
           val2.count = [c, counts[c]];
         } else if (ask === "most") {
           const c = counts.indexOf(Math.max(...counts));
           lines2.push([`${no2}いちばん　おおいのは`, WBOX]);
           ans.push(`${no2}${ICONS[kinds[c]].name}`);
+          bf.push(ICONS[kinds[c]].name);
           val2.most = c;
         } else if (ask === "least") {
           const c = counts.indexOf(Math.min(...counts));
           lines2.push([`${no2}いちばん　すくないのは`, WBOX]);
           ans.push(`${no2}${ICONS[kinds[c]].name}`);
+          bf.push(ICONS[kinds[c]].name);
           val2.least = c;
         } else if (ask === "more") {
           let i, j;
@@ -24031,6 +24502,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (counts[i] < counts[j]) [i, j] = [j, i];
           lines2.push([`${no2}${nm(kinds[i])}は　${nm(kinds[j])}より`, BOX, "こ　おおい"]);
           ans.push(`${no2}${counts[i] - counts[j]}こ`);
+          bf.push(String(counts[i] - counts[j]));
           val2.more = [i, j, counts[i] - counts[j]];
         }
       }
@@ -24041,7 +24513,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         softKey: kinds[0],
         text: "えの　かずを　えグラフに　あらわしました。",
         figure: { type: "draw", w: Math.max(g3.w + 6, q2.w + 5), h: g3.h + 10 + q2.h, items },
-        answer: { display: ans.join("　"), value: { counts, ...val2 } },
+        answer: { display: ans.join("　"), value: { counts, ...val2 }, boxFills: bf },
         workspace: { type: "none" },
         meta: { kinds }
       };
@@ -24165,17 +24637,20 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const ans = [`(1) ${vs.map((_, i) => `${nm(i)} ${cups(cs[i])}ぶん`).join("、")}`];
       const k = 2;
       let val2;
+      const bf = cs.map((c) => cups(c));
       if (p.n === 2) {
         const lg = cs[0] > cs[1] ? 0 : 1;
         lines2.push([`(${k}) どちらが　おおく　はいりますか。`, WBOX]);
         lines2.push([`(${k + 1}) コップ　なんばいぶん　おおく　はいりますか。`, BOX]);
         ans.push(`(${k}) ${nm(lg)}`, `(${k + 1}) ${cups(Math.abs(cs[0] - cs[1]))}ぶん`);
         val2 = { most: lg, diff: Math.abs(cs[0] - cs[1]) };
+        bf.push(nm(lg), cups(Math.abs(cs[0] - cs[1])));
       } else {
         const lg = cs.indexOf(Math.max(...cs)), sm = cs.indexOf(Math.min(...cs));
         lines2.push([`(${k}) いちばん　おおく　はいるのは`, WBOX], ["　 いちばん　すくないのは", WBOX]);
         ans.push(`(${k}) おおい ${nm(lg)}、すくない ${nm(sm)}`);
         val2 = { most: lg, least: sm };
+        bf.push(nm(lg), nm(sm));
       }
       const q2 = qLines(3, fh + 9, lines2);
       items.push(...q2.items);
@@ -24185,7 +24660,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         softKey: vs[0],
         text: `${names}に　はいる　みずを、[[br]]おなじ　コップで　はかりました。`,
         figure: { type: "draw", w: Math.max(CX + p.max * CP + 2, q2.w + 5), h: fh + 9 + q2.h, items },
-        answer: { display: ans.join("　"), value: { cs, ...val2 } },
+        answer: { display: ans.join("　"), value: { cs, ...val2 }, boxFills: bf },
         workspace: { type: "none" },
         meta: { vs, cs }
       };
@@ -24317,7 +24792,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           softKey: `${a}-${b}`,
           text: "じんとりあそびを　しました。[[br]]どちらが　ひろいでしょう。",
           figure: { type: "draw", w: Math.max(lx + 20, q2.w + 5), h: gh + 10 + q2.h, items },
-          answer: { display: `(1) ${a}こぶん　(2) ${b}こぶん　(3) 「${big}」の ほうが ${Math.abs(a - b)}こぶん ひろい`, value: { a, b, big, diff: Math.abs(a - b) } },
+          answer: { display: `(1) ${a}こぶん　(2) ${b}こぶん　(3) 「${big}」の ほうが ${Math.abs(a - b)}こぶん ひろい`, value: { a, b, big, diff: Math.abs(a - b) }, boxFills: [String(a), String(b), big, String(Math.abs(a - b))] },
           workspace: { type: "none" },
           meta: { A, B }
         };
@@ -24402,7 +24877,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           softKey: `${a}-${b}`,
           text: "おなじ　タイルで　かたちを　つくりました。",
           figure: { type: "draw", w: Math.max(xb + bb.w * T + 3, q2.w + 5), h: gh + 10 + q2.h, items },
-          answer: { display: `(1) ${a}まい　(2) ${b}まい　(3) 「${big}」の ほうが ${Math.abs(a - b)}まいぶん ひろい`, value: { a, b, big, diff: Math.abs(a - b) } },
+          answer: { display: `(1) ${a}まい　(2) ${b}まい　(3) 「${big}」の ほうが ${Math.abs(a - b)}まいぶん ひろい`, value: { a, b, big, diff: Math.abs(a - b) }, boxFills: [String(a), String(b), big, String(Math.abs(a - b))] },
           workspace: { type: "none" },
           meta: { SA, SB }
         };
@@ -25309,6 +25784,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
         ansRight: L.ansRight,
         ansCenter: true,
+        bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2, { han: true }), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
         workspace: { type: "none" },
@@ -25367,6 +25843,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         figure: clockWithBox(t2, { box: false, aux: p.aux, scaleK: L.scaleK }),
         ansRight: L.ansRight,
         ansCenter: true,
+        bigAns: true,
         compact: !!L.compact,
         answer: { display: timeText(t2), value: t2, ...(af.fills ? { fills: af.fills } : {}) },
         workspace: { type: "none" },
@@ -33607,7 +34084,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     word: { label: "基本問題", sheetLabel: "{基本|きほん}{問題|もんだい}", counts: [6, 10, 15, 20], defaultCount: 10 },
     figure: { label: "図・実験", sheetLabel: "{図|ず}・{実験|じっけん}", counts: [1, 2, 3, 4], defaultCount: 2 },
     // 記録シート(くらしの数学):自分の記録・調べたことを書く。1まいに 1つずつ、ぜんぶ出す
-    record: { label: "記録シート", sheetLabel: "{記録|きろく}シート", counts: null, defaultCount: null },
+    record: { label: "観察カード", sheetLabel: "", counts: null, defaultCount: null },
     // まとめプリント(くらしの数学):単元の小単元を順に 1問ずつ(計算は数問)、記録シートもふくめて 1つのプリントにする
     matome: { label: "まとめプリント", sheetLabel: "まとめプリント", counts: null, defaultCount: null },
     // 練習プリント(理科):図・ことば・○×・えらぶ・計算・記述を1まいにまとめる
@@ -33851,6 +34328,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       stage: gradeData.stage || 0,
       topicNo: subTopic ? topicNo : 0,
       answerStyle: kind === "yoji" ? "filled" : null,
+      land: sections.some((s) => s.problems.some((p) => p.land)),
       sections,
       totalPoints: kind === "test" ? total : null,
       problemCount: sections.reduce((a, s) => a + s.problems.length, 0)
@@ -34136,7 +34614,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var textWidth = (t2, fs) => [...stripRubyKana(String(t2))].reduce((a, ch) => a + (ch.charCodeAt(0) < 8192 ? 0.6 : 1), 0) * fs;
   var txt = (x, y, t2, fs, anchor = "middle", extra = "") => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" text-anchor="${anchor}" ${extra}>${t2}</text>`;
-  function svgBand({ segments, caption }) {
+  function svgBand({ segments, caption, color, pad }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const x0 = 4, BW2 = 150, FS9 = 3.8;
     let y = caption ? 7 : 1;
     const ys = y + 6;
@@ -34153,24 +34632,25 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let acc = 0, belowRow = 0, maxRow = -1;
     for (const s of segments) {
       const xa = x0 + BW2 * acc / 100, xb = x0 + BW2 * (acc + s.pct) / 100;
-      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="#000" stroke-width="0.4"/>`;
+      if (acc > 0) out += `<line x1="${xa.toFixed(2)}" y1="${ys}" x2="${xa.toFixed(2)}" y2="${ys + BH}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       const mid2 = (xa + xb) / 2;
       if (textWidth(s.label, FS9) <= xb - xa - 1.5) {
-        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9);
+        out += txt(mid2, ys + BH / 2 + 1.4, s.label, FS9, "middle", SF);
         belowRow = 0;
       } else {
         const ly = ys + BH + 5 + belowRow * 5;
         maxRow = Math.max(maxRow, belowRow);
-        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(mid2, ly, s.label, FS9);
+        out += `<line x1="${mid2.toFixed(2)}" y1="${ys + BH - 2}" x2="${mid2.toFixed(2)}" y2="${ly - 3.4}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(mid2, ly, s.label, FS9, "middle", SF);
         belowRow = belowRow ? 0 : 1;
       }
       acc += s.pct;
     }
-    const H6 = ys + BH + (maxRow < 0 ? 2 : maxRow === 0 ? 8 : 13);
+    const H6 = ys + BH + (pad || maxRow > 0 ? 13 : maxRow === 0 ? 8 : 2);
     return `<svg class="band" viewBox="0 0 ${x0 + BW2 + 14} ${H6}" width="${x0 + BW2 + 14}mm" height="${H6}mm" font-family="inherit">${out}</svg>`;
   }
-  function svgPie({ segments }) {
+  function svgPie({ segments, color }) {
+    const SC = color || "#000", SF = color ? `fill="${color}" font-weight="bold"` : "";
     const r = 32, cx = 70, cy = 47, FS9 = 3.8;
     const W3 = 140, H6 = 95;
     const pt3 = (pct, rad3) => {
@@ -34192,19 +34672,19 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     for (const s of segments) {
       if (segments.length > 1) {
         const [x, y] = pt3(acc, r);
-        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#000" stroke-width="0.4"/>`;
+        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${SC}" stroke-width="${color ? 0.6 : 0.4}"/>`;
       }
       const midPct = acc + s.pct / 2;
       const theta = s.pct / 100 * 2 * Math.PI;
       const chord = 2 * (r * 0.6) * Math.sin(Math.min(theta, Math.PI) / 2);
       if (textWidth(s.label, FS9) <= chord - 1 && s.pct >= 7) {
         const [lx, ly] = pt3(midPct, r * 0.6);
-        out += txt(lx, ly + 1.3, s.label, FS9);
+        out += txt(lx, ly + 1.3, s.label, FS9, "middle", SF);
       } else {
         const [ax, ay] = pt3(midPct, r * 0.85), [bx, by] = pt3(midPct, r + 9);
         const [lx, ly] = pt3(midPct, r + 11);
-        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="#000" stroke-width="0.2"/>`;
-        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end");
+        out += `<line x1="${ax.toFixed(2)}" y1="${ay.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" stroke="${SC}" stroke-width="0.2"/>`;
+        out += txt(lx, ly + 1.3, s.label, FS9, lx >= cx ? "start" : "end", SF);
       }
       acc += s.pct;
     }
@@ -34678,8 +35158,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (fig.type === "multi") return fig.items.map((f13) => figureHtml(f13, policy)).join("");
     if (fig.type === "draw") return `<div class="figure">${svgDraw(fig, (s) => renderText(s, policy))}</div>`;
     const segs = (f13) => (f13.segments || []).map((sg) => ({ label: esc2(renderText(sg.label, policy)), pct: sg.pct }));
-    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null })}</div>`;
-    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig) })}</div>`;
+    if (fig.type === "band") return `<div class="figure">${svgBand({ segments: segs(fig), caption: fig.caption ? esc2(renderText(fig.caption, policy)) : null, color: fig.color, pad: fig.pad })}</div>`;
+    if (fig.type === "pie") return `<div class="figure">${svgPie({ segments: segs(fig), color: fig.color })}</div>`;
     if (fig.type === "dots") return `<div class="figure">${svgDots(fig)}</div>`;
     if (fig.type === "abacus") return `<div class="figure">${svgAbacus(fig, fig.unitLabel ? esc2(renderText(fig.unitLabel, policy)) : "")}</div>`;
     if (fig.type === "tri") return `<div class="figure">${svgTri(fig, (fig.vlabels || []).map((l) => esc2(renderText(l, policy))), (fig.edges || []).map((e) => esc2(renderText(e.text, policy))))}</div>`;
@@ -34752,7 +35232,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     "c3.sqrtBasic": 12, "c3.sqrtCompare": 16, "c3.sqrtSimplify": 20, "c3.rationalize": 26, "c3.sqrtCalc": 30, "c3.sqrtProps": 28, "c3.expand": 26, "c3.factor": 24, "c3.exprUse": 28,
     "c3.proofFactor": 35, "c3.quadSolve": 36, "c3.quadCoef": 34, "c3.quadWord": 60, "c3.sqFormula": 32, "c3.sqRate": 28, "c3.sqGraph": 15, "c3.sqWord": 45,
     "c3.simRatio": 30, "c3.simLines": 28, "c3.areaVolRatio": 22, "c3.simProof": 0, "c3.inscribed": 22, "c3.inscribedCalc": 16, "c3.pythag": 32, "c3.specialTri": 32,
-    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45
+    "c3.pythagApply": 34, "c3.pythagCheck": 18, "c3.sampleTerms": 0, "c3.sampleEst": 45, "c2.caseCount": 30, "c2.probNot": 30, "c3.inscribed2": 22, "c3.concyclic": 0, "c3.sampleMean": 34, "c3.sampleGood": 0
   };
   var isChuGen = (id) => /^(c\d+|k[1-3A-C])\./.test(id || "");
   var workOf = (p) => p.work != null ? p.work : isChuGen(p.generator) ? CHU_WORK[p.generator] ?? 25 : 0;
@@ -34769,16 +35249,19 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   };
   var calcHtml = (mm, policy, label, extra = "") => mm ? `<div class="calc${label ? " box" : ""}" style="height:${mm}mm">${label ? `<span class="calc-label">${t(label, policy)}</span>` : ""}${extra}</div>` : "";
   // 答えの欄を自分で持っている(図にかく・○をつける・筆算)問題
-  var OWN_ANSWER = new Set(["g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
+  var OWN_ANSWER = new Set(["g1.areaTiles", "g1.graphMake", "g1.graphRead", "g1.pgCount", "g1.pgCompare", "g1.pgSide", "g1.bigger", "g1.bigNum", "g1.bigNum120", "g1.ordinalColor", "g1.clockDraw", "g1.clockDrawMinute", "g1.tileMove", "g1.dotCopy", "g3.barDraw", "g4.lgDraw", "g4.lgDrawScale", "g5.congDraw", "g6.symDraw", "g6.scaleGrid"]);
   function ansify(p, inst) {
     let s = String(p.text ?? "");
     const display = p.answer?.display ?? "";
     const unitFrac = /分の一|分の1|何分の/.test(plainAns(inst) + plainAns(s));
     // （　　　）や (　　　) の空らん → 四角(空白の長さに合わせる)
     s = s.replace(/[（(]([　 ]{2,}(?:[^　 （）()\[\]]{1,4}[　 ]{2,})*)[）)]/g, (m, inner) => /^[　 ]+$/.test(inner) ? "[[box]]" : inner.split(/([^　 ]+)/).map((seg) => /^[　 ]*$/.test(seg) ? seg ? `[[pbox:${Math.min(60, Math.max(26, [...seg].length * 7))}]]` : "" : seg).join(" "));
-    // 文の中の □(「□に」「□を」は説明なのでそのまま)
-    s = s.replace(/□(?![にを])/g, "[[box]]");
-    const re = /\[\[box\]\](?![にを])/g;
+    // 文の中の □(「□に」「□を」は説明なのでそのまま)。
+    // 「□と○の関係」のように □・○ が 数の かわりの しるしの ときは 四角に しない(変わり方)
+    const varSym = /□/.test(s) && /○(?!を)/.test(s);
+    s = s.replace(/\[\[box\]\]/g, "[[boxG]]");
+    if (!varSym) s = s.replace(/□(?![にを])/g, "[[box]]");
+    const re = /\[\[box\]\](?![にを])|\[\[boxG\]\]/g;
     const n = (s.match(re) || []).length;
     if (n) {
       let parts = String(display).split(/[　、]/).filter(Boolean);
@@ -34789,12 +35272,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       let i = 0;
       s = s.replace(re, () => n === 1 ? boxFor(display, unitFrac) : parts.length === n ? boxFor(parts[i++], unitFrac) : "[[abox:22]]");
     }
+    s = s.replace(/\[\[boxG\]\]/g, "[[box]]");
     let has = n > 0 || /\[\[pbox/.test(s);
     if (!has && /＝\s*$/.test(s)) {
       s = s.replace(/\s*$/, "") + boxFor(display, unitFrac);
       has = true;
     }
-    const figBox = (f) => !!f && (f.type === "multi" ? f.items.some(figBox) : f.type === "table" ? f.rows.flat().some((c) => c === "") : f.type === "draw" && f.items.some((it) => it.t === "poly" && it.pts?.length === 4 && (it.w ?? 0.5) >= 0.45 && (!it.fill || it.fill === "white") && Math.abs(Math.abs(it.pts[2][0] - it.pts[0][0]) - Math.abs(it.pts[2][1] - it.pts[0][1])) < 1.5 && Math.abs(it.pts[2][0] - it.pts[0][0]) >= 7));
+    const figBox = (f) => !!f && (f.type === "multi" ? f.items.some(figBox) : f.type === "table" ? f.rows.flat().some((c) => c === "") : f.type === "draw" && f.items.some((it) => it.abox || it.t === "poly" && it.pts?.length === 4 && (it.w ?? 0.5) >= 0.45 && (!it.fill || it.fill === "white") && Math.abs(Math.abs(it.pts[2][0] - it.pts[0][0]) - Math.abs(it.pts[2][1] - it.pts[0][1])) < 1.5 && Math.abs(it.pts[2][0] - it.pts[0][0]) >= 7));
     const own = OWN_ANSWER.has(p.generator) || figBox(p.figure) || p.figure?.type === "hissan" || p.workspace && p.workspace.type !== "none" || !display || /グラフ|{下|した}の{表|ひょう}|下の表|図/.test(plainAns(display).slice(0, 6));
     // 中学:答えの四角は字数に合わせたふつうの四角(分数が入るときは高い四角)
     if (p.plainBox || isChuGen(p.generator)) {
@@ -34805,8 +35289,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       s = s.replace(/\[\[(?:fbox1?|mbox|abox:[\d.]+)\]\]/g, `[[${kind}:${w}]]`);
       return { text: s, need: !has && !own && !p.noAnswerBox, box: [...flat].length > 13 ? "[[aline]]" : `[[${kind}:${w}]]` };
     }
-    if (p.ansBox) return { text: s, need: true, box: String(p.ansBox).replace(/□/g, `[[abox:${p.ansBoxW || 20}]]`) };
-    return { text: s, need: !has && !own && !p.noAnswerBox, box: boxFor(display, unitFrac) };
+    // bigAns:四角の 高さを 大きく(CSS の .big-ans)
+    const big = (b) => b;
+    if (p.ansBox) return { text: s, need: true, box: big(String(p.ansBox).replace(/□/g, `[[abox:${p.ansBoxW || 20}]]`)) };
+    return { text: s, need: !has && !own && !p.noAnswerBox, box: big(boxFor(display, unitFrac)) };
   }
   // ===== 答えのページ:問題のプリントに答えを書きこむ =====
   // 問題の四角(□・（　）・＝のあと)に入れる答えを、四角の順にならべる。分けられないときは null
@@ -35299,6 +35785,15 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const fills = F && F.length && F.every((x) => x) ? F : null;
       const lk = fills ? null : lineKeys(ws, disp);
       let kfig = p2.answer?.figure || null, inFig = false;
+      // answer.boxFills:図の 中の 答えの 四角(abox。qLines)に、じゅんに 答えを 書きこむ
+      if (!kfig && p2.answer?.boxFills && p2.figure?.type === "draw") {
+        const ab = p2.figure.items.filter((it) => it.abox);
+        const kf = ab.length === p2.answer.boxFills.length ? keyFigure({ ...p2.figure, items: ab }, p2.answer.boxFills.join("、")) : null;
+        if (kf) {
+          kfig = { ...p2.figure, items: [...p2.figure.items, ...kf.items.slice(ab.length)] };
+          inFig = true;
+        }
+      }
       if (!kfig && !fills && !lk) {
         kfig = keyFigure(p2.figure, disp);
         inFig = !!kfig;
@@ -35362,7 +35857,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           // 式は考えるスペース(か計算のます)があるときだけ書く
           const note = K ? noteHtml(K.note || (calcMm || gridWs ? K.work : "")) : "";
           return `
-        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}${p2.pic ? " has-pic" : ""}">${p2.pic ? `<span class="item-pic${String(p2.pic).includes(",") ? " two" : ""}" aria-hidden="true">${typeof RK !== "undefined" ? RK.picHtml(p2.pic) : ""}</span>` : ""}
+        <li class="item ${p2.workspace?.type === "grid" ? "has-grid" : ""} ${p2.figure ? "has-figure" : ""}${p2.figure?.type === "hissan" ? " has-hissan" : ""}${p2.sideNo ? " side-no" : ""}${p2.compact ? " compact" : ""}${p2.bigAns ? " big-ans" : ""}${p2.ansRight ? " ans-right-fig" : ""}${p2.ansCenter ? " ans-center" : ""}${tr ? " trace" : ""}${p2.pic ? " has-pic" : ""}">${p2.pic ? `<span class="item-pic${String(p2.pic).includes(",") ? " two" : ""}" aria-hidden="true">${typeof RK !== "undefined" ? RK.picHtml(p2.pic) : ""}</span>` : ""}
           ${!p2.no && !String(a.text + tail).trim() ? "" : `<span class="item-head">${p2.no ? `<span class="item-no">(${p2.no})</span>` : ""}${p2.figure?.type === "hissan" ? "" : `<span class="item-body">${tk(a.text + tail)}</span>`}</span>`}
           ${fig(p2, K?.kfig)}
           ${calcMm ? calcHtml(calcMm, policy, p2.workspace?.type === "lines" ? "{考|かんが}え{方|かた}" : "", note) : ""}
@@ -35427,11 +35922,14 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
     }).join("");
-    const footer = `<footer class="sheet-footer"><span class="ft-no" data-seed="No.${sheet.seed}">No.${sheet.seed}</span></footer>`;
+    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span><span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
+    if (sheet.land) gc += " land";
     if (policy && policy.furigana) gc += " furi";
+    // 答えの 四角を 大きく:ようじ〜2年と 特別支援(くわしい設定で きりかえ)
+    if ((sheet.stage || (Number.isInteger(sheet.grade) && sheet.grade <= 2)) && !(typeof el !== "undefined" && el.bigBox && !el.bigBox.checked)) gc += " bigbox";
     const page1 = `<article class="sheet${gc}"${keyMode ? ' data-key="1"' : ""}>${header()}<main class="body">${sections}</main>${footer}</article>`;
     const page2 = withAnswers && !keyMode ? `<article class="sheet answers${sheet.answerStyle === "filled" ? " filled" : ""}${gc}">${header()}<main class="body">${answerSections}</main>${footer}</article>` : "";
     return page1 + page2;
@@ -35450,12 +35948,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const pages = fillPages(first, !isAns);
       if (!isAns) {
         balanceTail(pages);
-        pages.forEach(stretchPage);
+        // 図を 大きくする ときは、どの ページも 同じ わりあいに する(ページごとに 大きさが かわらないように)
+        if (growOn()) unifyGrow(pages);
+        unifyFigs(pages);
+        pages.forEach((pg2) => stretchPage(pg2, true));
         order = renumber(pages);
       }
       pages.forEach((p, i) => {
-        const f13 = p.querySelector(".ft-no");
-        if (f13) f13.textContent = `${f13.dataset.seed}　${i + 1}/${pages.length}`;
+        const f13 = p.querySelector(".ft-no"), fp = p.querySelector(".ft-pg");
+        if (f13) f13.textContent = `番号 ${seedCode(Number(f13.dataset.seed))}`;
+        if (fp) fp.textContent = `${i + 1}/${pages.length}`;
         setSheetNo(p, isAns && !first.classList.contains("filled") ? null : i + 1);
       });
       // 答えのページ:問題のページをそのまま写して、答えを書きこんだ形にする
@@ -35516,8 +36018,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     }
     for (const kf of page.querySelectorAll(".fig-wrap > .key-fig")) {
-      const q = kf.parentElement.querySelector(":scope > .figure"), f = kf.querySelector(":scope > .figure");
-      const w = (q || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
+      // 問題の 図が 2つ いじょう(表+グラフ など)の ときは、ぜんぶを あわせた 大きさに 入れる(まえは 1つめの 表に あわせて とても 小さく なっていた)
+      const qs = [...kf.parentElement.querySelectorAll(":scope > .figure")], f = kf.querySelector(":scope > .figure");
+      const w = qs.length > 1 ? kf.parentElement.getBoundingClientRect() : (qs[0] || kf.parentElement).getBoundingClientRect(), r = (f || kf).getBoundingClientRect();
       const z = Math.min(1, (w.width + 1) / Math.max(1, r.width), (w.height + 1) / Math.max(1, r.height));
       if (z < 0.999) kf.style.zoom = String(Math.floor(z * 100) / 100);
     }
@@ -35693,9 +36196,72 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var growHold = false;
   var growOn = () => !growHold && !(typeof el !== "undefined" && el.autoFit && !el.autoFit.checked);
-  function stretchPage(page) {
+  // おなじ 問題(data-gen)の 図は、どの ページでも おなじ 大きさに そろえる(いちばん 小さい 図に あわせる)。
+  //  ・マス・テープ・目もり・ブロック などは「1マスの 大きさ」を そろえる(はばが 入りきらず ちぢんだ 図に あわせる)
+  //  ・角・三角形・立体 などの 形の 図は、形が ちがうので ページの 拡大・縮小の わりあい だけを そろえる
+  var FIG_SHAPE = /angle|Angle|tri[A-Z]|triClassify|quad|Quad|poly|Poly|area\.figure|areaComposite|prism|Prism|cuboid|Cuboid|cong|Cong|circle\.|proof|Proof|trig|setSquare|diagonal|volFigure|solid|Solid|boxFaces|route|approx|Sym|sym|scale|Scale/;
+  function unifyFigs(pages) {
+    // はばが 入りきらない 図は zoom を 下げても そのまま ちぢまないので、はかりなおして 数回 そろえる
+    for (let it = 0; it < 8; it++) if (!unifyFigs1(pages)) break;
+  }
+  function unifyFigs1(pages) {
+    const groups = new Map();
+    for (const p of pages) for (const svg of p.querySelectorAll(".body svg[viewBox]")) {
+      if (svg.closest(".key, .key-fig")) continue;
+      let f13 = svg.closest(".figure");
+      while (f13 && f13.parentElement?.closest(".figure")) f13 = f13.parentElement.closest(".figure");
+      const gen = svg.closest("[data-gen]")?.dataset.gen;
+      if (!f13 || !gen) continue;
+      const vbw = Number(svg.getAttribute("viewBox").split(/[\s,]+/)[2]), w = svg.getBoundingClientRect().width;
+      if (!(vbw > 0) || w < 4) continue;
+      const key = `${gen}:${svg.getAttribute("class") || ""}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ f: f13, s: w / vbw, z: Number(f13.style.zoom) || 1 });
+    }
+    const want = new Map();
+    for (const [key, a] of groups) {
+      if (a.length < 2) continue;
+      if (FIG_SHAPE.test(key)) {
+        const zmin = Math.min(...a.map((x) => x.z));
+        for (const x of a) if (x.z > zmin * 1.01) want.set(x.f, Math.min(want.get(x.f) ?? Infinity, zmin));
+      } else {
+        const smin = Math.min(...a.map((x) => x.s));
+        for (const x of a) if (x.s > smin * 1.02) want.set(x.f, Math.min(want.get(x.f) ?? Infinity, x.z * smin / x.s));
+      }
+    }
+    for (const [f13, z] of want) f13.style.zoom = z.toFixed(3);
+    return want.size > 0;
+  }
+  // ページ ぜんぶで 同じ わりあいだけ 図を 大きくする(いちばん せまい ページに あわせる)
+  function unifyGrow(pages) {
+    const P = pages.map((p) => {
+      const body = p.querySelector(".body");
+      return { p, body, figs: [...body.querySelectorAll(".figure")].filter((f13) => !f13.parentElement.closest(".figure")) };
+    }).filter((x) => x.figs.length);
+    if (!P.length) return;
+    // 下が あまり あいていない ページが あれば 大きくしない(いままでと おなじ めやす)
+    if (P.some((x) => x.body.clientHeight - usedH(x.body) <= x.body.clientHeight * 0.18)) return;
+    for (const x of P) x.base = x.figs.map((f13) => Number(f13.style.zoom) || 1);
+    const fitsP = (x) => usedH(x.body) <= x.body.clientHeight * 0.93 && !overflows(x.p) && x.body.scrollWidth <= x.body.clientWidth + 1 && x.figs.every((f13) => {
+      const box = f13.closest("li") || f13.parentElement;
+      return box.scrollWidth <= box.clientWidth + 1;
+    });
+    const setZ = (x, z) => x.figs.forEach((f13, i) => f13.style.zoom = z > 1 || x.base[i] !== 1 ? (x.base[i] * z).toFixed(3) : "");
+    let g = GROW_MAX;
+    for (const x of P) {
+      let best = 1;
+      for (let z = 1.05; z <= g + 1e-9; z += 0.05) {
+        setZ(x, z);
+        if (!fitsP(x)) break;
+        best = z;
+      }
+      g = Math.min(g, best);
+    }
+    for (const x of P) setZ(x, g);
+  }
+  function stretchPage(page, noGrow) {
     const body = page.querySelector(".body");
-    if (growOn() && body.clientHeight - usedH(body) > body.clientHeight * 0.18) growFigures(page);
+    if (!noGrow && growOn() && body.clientHeight - usedH(body) > body.clientHeight * 0.18) growFigures(page);
     const free = body.clientHeight - usedH(body) - 6;
     if (free < 12) return;
     const blocks = [...body.querySelectorAll(":scope > .block")];
@@ -36137,7 +36703,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockHour", kinds: ["figure", "test"], options: CLOCK_HOUR_OPTS },
           { label: "はりを かく", generator: "g1.clockDraw", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど(6じ)"], ["30", "なんじはん まで"]] }], levels: { basic: { tkDef: "0" }, normal: { tkDef: "30" }, challenge: { tkDef: "30" } } }
         ],
         prerequisites: "細案 第1時(1時間): 1日の生活と結びつけて なんじ・なんじはん を読み、模型時計で指示された時刻を表す(短い針の読み取り・動き方に重点)。時計は1年用に描きなおした(はりを片方だけ描く問題があるため。3年の svgClocks は使っていない)。時計の上の言葉(おきた とき・きゅうしょく など)は教科書にない場面。きほん=なんじ、ふつう=なんじ と なんじはん、チャレンジ=なんじはん を多く・みじかい はりを かく",
         testPlan: { figure: [4, 25] }
@@ -36326,7 +36894,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         topics: [
           { label: "とけいを よむ", generator: "g1.clockMinute", kinds: ["figure", "test"], options: CLOCK_READ_OPTS },
           { label: "はりを かく", generator: "g1.clockDrawMinute", kinds: ["figure", "test"], options: CLOCK_OPTS },
-          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } }
+          { label: "せんで むすぶ", generator: "g1.clockMatch", kinds: ["figure", "test"], options: CLOCK_MATCH_OPTS, levels: { basic: { tk: "0", pairs: 3, example: true }, normal: { tk: "5", pairs: 3, example: true }, challenge: { tk: "1", pairs: 3, example: false } } },
+          { label: "じかんを えらぶ", generator: "g1.clockPickTime", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "とけいを えらぶ", generator: "g1.clockPickClock", kinds: ["figure", "test"], options: [{ key: "tk", label: "時こく", choices: [["auto", "★に合わせる"], ["0", "ちょうど"], ["30", "なんじはん まで"], ["15", "15ふんごと"], ["5", "5ふんごと"], ["1", "1ぷんごと"], ["tricky", "まちがえやすい(○じ50ぷんすぎ など)"]] }], levels: { basic: { tkDef: "15" }, normal: { tkDef: "5" }, challenge: { tkDef: "1" } } },
+          { label: "めもりは なんぷん", generator: "g1.clockTicks", kinds: ["figure", "test"], onePage: true }
         ],
         prerequisites: "細案 第1〜2時: はじめは10分・5分きざみ、ながい はりを5とびで数えて読む。30ぷん・45ふん を基点にした読み方。きほん=5分きざみ、ふつう=1分きざみ、チャレンジ=みじかい はりが数の近くにあって まちがえやすい時こく(45〜59分・1〜10分)と、みじかい はりを かく問題。答えは「3じ25ふん」「9じ4ぷん」のように 数字＋ふん/ぷん(一の位が 2・5・7・9 なら ふん)。30分は「30ぷん」と書く(なんじはん とも読める)",
         testPlan: { figure: [4, 25] }
@@ -40205,7 +40776,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (/^(t|pz)\./.test(ref)) { // 部品(generator)を そのまま使う(t.○○ 特別支援、pz.○○ 計算・パズル)
             const o = typeof opt === "string" ? { label: opt } : opt || {};
             const lab = o.label || su.name, plain = noRuby(lab);
-            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {} }, lv2));
+            topics.push(withLevels({ label: plain, ...plain !== lab ? { rubyLabel: lab } : {}, generator: ref, kinds: o.kinds || ["yoji"], ...o.weight ? { weight: o.weight } : {}, ...o.options ? { options: o.options } : {}, ...o.paper ? { paper: true } : {}, ...o.onePage ? { onePage: true } : {} }, lv2));
             continue;
           }
           const [uid, no] = ref.split(":");
@@ -40247,6 +40818,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     furigana: $("furigana"),
     hints: $("hints"),
     autoFit: $("autoFit"),
+    bigBox: $("bigBox"),
     make: $("btnMake"),
     remake: $("btnRemake"),
     print: $("btnPrint"),
@@ -40353,8 +40925,56 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (w.dataset.key === key) return;
     const prev = {};
     for (const s2 of w.querySelectorAll("select")) prev[s2.dataset.opt] = s2.value;
+    for (const c2 of w.querySelectorAll(".opt-checks")) prev[c2.dataset.opt] = optChecksGet(c2);
+    for (const i2 of w.querySelectorAll(".opt-search input, .opt-text textarea")) prev[i2.dataset.opt] = i2.value;
     w.dataset.key = key;
-    w.innerHTML = (sub?.options || []).map((o) => `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    // checks:いくつでも えらべる(チェック)。何も えらばない ときは "auto"(★に合わせる)
+    // search:駅名などを 打って さがす(候補から えらぶ)。空なら "auto"
+    // text:自分で 何行か 入れる(電車に乗ろうの 駅 など)。空なら "auto"
+    w.innerHTML = (sub?.options || []).map((o) => o.text
+      ? `<label class="opt-text"><span>${esc2(o.label)}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</span><textarea data-opt="${esc2(o.key)}" rows="${o.rows || 4}" placeholder="${esc2(o.placeholder || "")}"></textarea></label>`
+      : o.search
+      ? `<label class="opt-search">${esc2(o.label)}<input type="search" data-opt="${esc2(o.key)}" list="dl-${esc2(o.key)}" placeholder="${esc2(o.placeholder || "")}" autocomplete="off"><datalist id="dl-${esc2(o.key)}">${o.search.map(([v, l]) => `<option value="${esc2(v)}" label="${esc2(l)}"></option>`).join("")}</datalist>${o.area ? `<button type="button" class="opt-map" data-map="${esc2(o.key)}">地図でえらぶ</button>` : ""}${o.note ? `<span class="opt-note">${esc2(o.note)}</span>` : ""}</label>${o.warn ? `<span class="opt-warn" data-warn="${esc2(o.key)}"></span>` : ""}`
+      : o.checks
+      ? `<span class="opt-checks" data-opt="${esc2(o.key)}"><span class="opt-checks-label">${esc2(o.label)}</span>${o.checks.map(([v, l]) => `<label class="opt-check"><input type="checkbox" value="${esc2(v)}">${esc2(l)}</label>`).join("")}${o.note ? `<span class="opt-checks-note">${esc2(o.note)}</span>` : ""}</span>`
+      : `<label>${esc2(o.label)}<select data-opt="${esc2(o.key)}">${o.choices.map(([v, l]) => `<option value="${esc2(v)}">${esc2(l)}</option>`).join("")}</select></label>`).join("");
+    for (const t2 of w.querySelectorAll(".opt-text textarea")) {
+      if (prev[t2.dataset.opt]) t2.value = prev[t2.dataset.opt];
+      t2.addEventListener("input", () => setTimeout(updateSummary, 0));
+    }
+    // warn:ほかの 入力と あわせて おかしい ときに 下に 赤で おしらせ(電車の 行き先が べつの 会社 など)
+    const warns = (sub?.options || []).filter((o) => o.warn);
+    const runWarn = () => {
+      if (!warns.length) return;
+      const v = {};
+      for (const i2 of w.querySelectorAll(".opt-search input, .opt-text textarea")) v[i2.dataset.opt] = i2.value.trim() || "auto";
+      for (const o of warns) { const e = w.querySelector(`.opt-warn[data-warn="${o.key}"]`); if (e) { let m = ""; try { m = o.warn(v) || ""; } catch (er) { m = ""; } e.textContent = m; } }
+    };
+    for (const i2 of w.querySelectorAll(".opt-search input")) {
+      const names = new Set([...(i2.list?.options || [])].map((o) => o.value));
+      // 「ランダム」「ランダム:近畿」などは 地図で えらんだ もの(そのまま つかえる)
+      const okRand = (v) => /^ランダム/.test(v);
+      const check = () => { i2.classList.toggle("bad", !!i2.value.trim() && !names.has(i2.value.trim()) && !okRand(i2.value.trim())); runWarn(); };
+      if (prev[i2.dataset.opt]) i2.value = prev[i2.dataset.opt];
+      check();
+      i2.title = "候補に ない 名前は つかえません";
+      i2.addEventListener("input", () => { check(); setTimeout(updateSummary, 0); });
+      // よみ(ひらがな)や 名前の 一部で 打っても、候補が 1つに きまれば その名前に する
+      i2.addEventListener("change", () => {
+        const v = i2.value.trim();
+        if (!v || names.has(v) || okRand(v)) return;
+        const hit = [...(i2.list?.options || [])].filter((o) => o.value.includes(v) || (o.label || "").startsWith(v));
+        if (hit.length === 1) i2.value = hit[0].value, check(), setTimeout(updateSummary, 0);
+      });
+    }
+    for (const b2 of w.querySelectorAll("button.opt-map")) {
+      const o = (sub?.options || []).find((x) => x.key === b2.dataset.map), i2 = w.querySelector(`.opt-search input[data-opt="${b2.dataset.map}"]`);
+      b2.addEventListener("click", (ev) => { ev.preventDefault(); openStationPicker(o, i2); });
+    }
+    for (const c2 of w.querySelectorAll(".opt-checks")) {
+      if (prev[c2.dataset.opt]) optChecksSet(c2, prev[c2.dataset.opt]);
+      c2.addEventListener("change", () => setTimeout(updateSummary, 0));
+    }
     for (const s2 of w.querySelectorAll("select")) {
       if (prev[s2.dataset.opt] && [...s2.options].some((o) => o.value === prev[s2.dataset.opt])) s2.value = prev[s2.dataset.opt];
       s2.addEventListener("change", () => {
@@ -40364,9 +40984,83 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       });
     }
   }
+  // 駅を 地図で えらぶ:日本地図 → 地方 → 都道府県 → 市区町村 → 駅。どの だんでも「ランダム」で えらべる
+  // 入る 値は 駅名、または「ランダム」「ランダム:近畿」「ランダム:京都府」「ランダム:京都府舞鶴市」
+  function openStationPicker(o, input) {
+    const A = o.area, RC = ["#5b8fd9", "#4bb3a6", "#e0a030", "#8cc152", "#e5484d", "#a066cc", "#2fa4d6", "#e07b9a"];
+    const regOf = (pc) => A.reg.findIndex((r) => r[1].includes(pc));
+    const count = (pc) => Object.values(A.area[pc] || {}).reduce((a, l) => a + l.length, 0);
+    let dlg = document.getElementById("spDlg");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "spDlg", dlg.className = "sp-dlg";
+      document.body.appendChild(dlg);
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    }
+    const st = { r: -1, pc: "", m: "" };
+    const set = (v) => { input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); dlg.close(); };
+    const scopeName = () => st.m ? `${A.pref[st.pc]}${st.m}` : st.pc ? A.pref[st.pc] : st.r >= 0 ? A.reg[st.r][0] : "";
+    const mapSvg = () => {
+      const vb = A.vb, ok = A.oki;
+      const paths = Object.entries(A.map).map(([pc, d]) => {
+        const r = regOf(pc), has = count(pc) > 0, dim = st.r >= 0 && r !== st.r;
+        const fill = !has ? "#dfe2e8" : dim ? "#e9ecf2" : st.pc === pc ? "#2b3a55" : RC[r];
+        return `<path d="${d}" fill="${fill}" data-pc="${pc}" class="${has ? "" : "off"}"><title>${esc2(A.pref[pc] || "")}${has ? `(${count(pc)}駅)` : "(駅なし)"}</title></path>`;
+      }).join("");
+      return `<svg viewBox="${vb.join(" ")}" role="img" aria-label="日本地図"><rect class="sp-oki" x="${ok[0]}" y="${ok[1]}" width="${ok[2]}" height="${ok[3]}" rx="4"/>${paths}</svg>`;
+    };
+    const btn = (attr, label, small = "", sw = "") => `<button type="button" ${attr}>${sw ? `<span class="sp-sw" style="background:${sw}"></span>` : ""}${esc2(label)}${small ? `<small>${esc2(small)}</small>` : ""}</button>`;
+    function draw() {
+      const crumbs = [`<button type="button" data-go="0">日本</button>`];
+      if (st.r >= 0) crumbs.push("›", st.pc ? `<button type="button" data-go="1">${esc2(A.reg[st.r][0])}</button>` : `<b>${esc2(A.reg[st.r][0])}</b>`);
+      if (st.pc) crumbs.push("›", st.m ? `<button type="button" data-go="2">${esc2(A.pref[st.pc])}</button>` : `<b>${esc2(A.pref[st.pc])}</b>`);
+      if (st.m) crumbs.push("›", `<b>${esc2(st.m)}</b>`);
+      let list = "";
+      if (st.m) list = (A.area[st.pc][st.m] || []).map((k) => btn(`data-sta="${esc2(k)}"`, k)).join("");
+      else if (st.pc) list = Object.entries(A.area[st.pc] || {}).map(([m, l]) => btn(`data-m="${esc2(m)}"`, m, `${l.length}駅`)).join("");
+      else if (st.r >= 0) list = A.reg[st.r][1].filter((pc) => count(pc)).map((pc) => btn(`data-pc="${pc}"`, A.pref[pc], `${count(pc)}駅`, RC[st.r])).join("");
+      else list = A.reg.map((r, i) => btn(`data-r="${i}"`, r[0], `${r[1].reduce((a, pc) => a + count(pc), 0)}駅`, RC[i])).join("");
+      const sc = scopeName();
+      dlg.innerHTML = `<div class="sp-in"><div class="sp-head"><h2>${esc2(o.label)}を えらぶ</h2><div class="sp-crumbs">${crumbs.join("")}</div></div>
+        <div class="sp-body">${st.pc ? "" : `<div class="sp-map">${mapSvg()}</div>`}<div class="sp-list">${list}</div></div>
+        <div class="sp-foot"><button type="button" class="sp-rand" data-rand="1">ランダム(${esc2(sc || "全国")}の 駅から)</button><button type="button" class="sp-close">とじる</button>
+        <span class="sp-credit">ランダムは、問題ごとに ちがう 駅に なります。地図:「国土数値情報(行政区域データ)」(国土交通省)を加工して作成</span></div></div>`;
+    }
+    dlg.onclick = (e) => {
+      if (e.target === dlg) return dlg.close();
+      const t = e.target.closest("button, path");
+      if (!t) return;
+      const d = t.dataset;
+      if (t.classList.contains("sp-close")) return dlg.close();
+      if (d.rand) return set(scopeName() ? `ランダム:${scopeName()}` : "ランダム");
+      if (d.sta) return set(d.sta);
+      if (d.go != null) { const g = Number(d.go); if (g < 3) st.m = ""; if (g < 2) st.pc = ""; if (g < 1) st.r = -1; return draw(); }
+      if (d.r != null) { st.r = Number(d.r); return draw(); }
+      if (d.m) { st.m = d.m; return draw(); }
+      if (d.pc) {
+        if (t.tagName.toLowerCase() === "path" && t.classList.contains("off")) return;
+        const r = regOf(d.pc);
+        // 地図:地方を えらぶ 前は 地方へ、えらんだ あとは 県へ
+        if (t.tagName.toLowerCase() === "path" && st.r !== r) st.r = r;
+        else st.r = r, st.pc = d.pc;
+        return draw();
+      }
+    };
+    draw();
+    dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+  }
+  function optChecksGet(c2) {
+    return [...c2.querySelectorAll("input:checked")].map((i) => i.value).join(",") || "auto";
+  }
+  function optChecksSet(c2, v) {
+    const on = String(v).split(",");
+    for (const i of c2.querySelectorAll("input")) i.checked = on.includes(i.value);
+  }
   var currentOpts = () => {
     const o = {};
     for (const s2 of $("optWrap").querySelectorAll("select")) o[s2.dataset.opt] = s2.value;
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) o[c2.dataset.opt] = optChecksGet(c2);
+    for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) o[i2.dataset.opt] = i2.value.trim() || "auto";
     return Object.keys(o).length ? o : null;
   };
   function refreshCounts() {
@@ -40377,7 +41071,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       return;
     }
     el.count.disabled = false;
-    const prev = el.count.value;
+    const prev = countBase();
     // すうじを かこう: 「はじめの かず」と「まいすう」を選ぶ(100まで)
     const unit = GRADES[el.grade.value]?.units.find((u2) => u2.id === el.unit.value);
     el.fromWrap.hidden = !unit?.starts;
@@ -40395,6 +41089,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       else if (el.kind.value === "yoji") counts = [2, 3, 4, 6], def = 3;
       else counts = [1, 2, 3, 4], def = 2;
     }
+    // 1まいに 1つの 大きな 問題(おかねの しゅるい など)は 1問だけ
+    const tp0 = unit?.topics?.[Number(el.subunit.value) - 1];
+    if (tp0?.onePage) counts = [1], def = 1;
     if (unit?.starts) {
       const prevFrom = Number(el.from.value);
       if (el.from.dataset.unit !== unit.id) {
@@ -40410,7 +41107,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       }
     }
     fill2(el.count, counts.map((c) => ({ value: c, label: label(c) })));
+    el.count.dataset.def = String(def);
     el.count.value = counts.includes(Number(prev)) ? prev : def;
+  }
+  // 問題数(「○問(ふやした)」の ときは もとの 数)
+  function countBase() {
+    return el.count.selectedOptions[0]?.dataset.base || el.count.value;
   }
   function currentSpec() {
     const grade = Number(el.grade.value);
@@ -40420,8 +41122,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       unitId: el.unit.value,
       kind: el.kind.value,
       level: el.level.value,
-      count: el.count.disabled ? null : Number(el.count.selectedOptions[0]?.dataset.base || el.count.value),
-      seed: Number(el.seed.value) || 1,
+      count: el.count.disabled ? null : Number(countBase()),
+      // いちばん 少ない 問題数(この数で 何まいに なるかが「1まいぶん」の めやす)
+      minCount: el.count.disabled ? null : Math.min(...[...el.count.options].filter((o) => !o.dataset.base).map((o) => Number(o.value)).filter((v) => v > 0)),
+      seed: curSeed,
       from: el.fromWrap.hidden ? 0 : Number(el.from.value) || 0,
       topicNo: el.subWrap.hidden ? 0 : Number(el.subunit.value) || 0,
       opts: currentOpts(),
@@ -40431,7 +41135,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // スマホなど画面のはばがせまいときは、A4 のプリントを画面に入る大きさにして見せる(ページ分けのあとで)
   function fitPreview() {
     const w = el.preview.clientWidth || window.innerWidth;
-    const paper = 210 * 96 / 25.4;
+    const paper = (el.preview.querySelector("article.sheet.land") ? 297 : 210) * 96 / 25.4;
     el.preview.style.setProperty("--pvz", String(Math.min(1, Math.floor((w - 16) / paper * 1000) / 1000)));
   }
   window.addEventListener("resize", () => {
@@ -40480,6 +41184,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // (図を ちぢめて つめこむ fillpage は くらしの数学だけ。1ページの問題数(per)を えらんだときと、まい数で えらぶ単元は ふやさない)
   function autoFillOn(spec) {
     if (spec.autoFit === false || spec.kind === "matome") return false;
+    // 1まいに 1つの 大きな 問題(onePage)は ふやさない
+    if (spec.topicNo && spec.gradeData?.units.find((u2) => u2.id === spec.unitId)?.topics?.[spec.topicNo - 1]?.onePage) return false;
     if (spec.opts && spec.opts.per && spec.opts.per !== "auto") return false;
     return !spec.gradeData?.units.find((u2) => u2.id === spec.unitId)?.per;
   }
@@ -40487,13 +41193,44 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     let sheet = buildSheet(spec);
     if (spec.gradeData?.fill) sheet.fill = true;
     if (spec.gradeData?.fill && spec.kind === "matome") return fillMatome(spec, sheet, measure);
-    if (!(spec.gradeData?.fill || autoFillOn(spec)) || !spec.count || spec.kind === "test" || spec.kind === "record") return sheet;
+    if (!spec.count || spec.kind === "test" || spec.kind === "record") return sheet;
     const m = (sh) => {
       const ps = measure(sh);
       return { pages: ps.length, fill: ps.length ? pageFill(ps[ps.length - 1]) : 1 };
     };
+    // 問題数を 多く しても 1まい(いちばん 少ない 数の ときと おなじ まい数)に 入る ぶんだけに する(先生の ねがい)
+    const capOn = !(spec.opts && spec.opts.per && spec.opts.per !== "auto") && !spec.gradeData?.units.find((u2) => u2.id === spec.unitId)?.per;
+    if (capOn && spec.minCount && spec.count > spec.minCount) {
+      // はかるときも 本番と おなじ(図を 大きく する)にする:図が 大きく なって 2まいに なる ことが あるため
+      {
+        const build = (c) => { const sh = buildSheet({ ...spec, count: c }); if (spec.gradeData?.fill) sh.fill = true; return sh; };
+        const cur = m(sheet);
+        if (cur.pages > 1) {
+          let target = 1;
+          try { target = Math.max(1, m(build(spec.minCount)).pages); } catch (e) {}
+          if (cur.pages > target) {
+            // 入る いちばん 多い 数を さがす(2ぶんたんさく)
+            let lo = spec.minCount, hi = spec.count - 1, best = null;
+            while (lo <= hi) {
+              const c = Math.floor((lo + hi) / 2);
+              let sh = null;
+              try { sh = build(c); } catch (e) {}
+              if (sh && m(sh).pages <= target) { best = [c, sh]; lo = c + 1; } else hi = c - 1;
+            }
+            if (best) {
+              sheet = best[1];
+              sheet.filledCount = best[0];
+              sheet.capped = true;
+              return sheet;
+            }
+          }
+        }
+      }
+    }
+    if (!(spec.gradeData?.fill || autoFillOn(spec))) return sheet;
     // くらしの数学 いがい:ページは ふやさずに、さいごのページの 下が あいている ぶんだけ 問題を ふやす(はかるときは 図を 大きくしない)
     if (!spec.gradeData?.fill) {
+      const hold0 = growHold;
       growHold = true;
       try {
         let cur = m(sheet);
@@ -40512,7 +41249,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           sheet.filledCount = c;
         }
       } finally {
-        growHold = false;
+        growHold = hold0;
       }
       return sheet;
     }
@@ -40640,6 +41377,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     // プリントの画面が出ていないと、ページ分けや図の大きさがはかれない(図が下に落ちる)ので、先に画面を出す
     if (document.body.dataset.view !== "print") document.body.dataset.view = "print";
     el.msg.textContent = "";
+    bigFigBox = !el.bigBox || el.bigBox.checked;
+    // 番号の らんに 6けた までの 数が 入って いれば、その 問題の 番号で 作る(長い 番号は 入れた ときに もう 読んで いる)
+    {
+      const sv = el.seed.value.replace(/\D/g, "");
+      if (sv && sv.length <= 6) curSeed = Math.max(1, Number(sv));
+    }
     try {
       const spec = currentSpec();
       if (!spec.gradeData) throw new Error("この学年はまだ準備中です");
@@ -40648,28 +41391,32 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const policy = makeKanjiPolicy(kanji_default, spec.gradeData?.grade ?? spec.grade, { excludeCurrentGrade: el.excludeCurrent.checked, furigana: el.furigana.checked });
       el.preview.style.setProperty("--pvz", "1");
       const sheet = filledSheet(spec, (sh) => {
-        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: false, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
+        // 答えつきの ときは 問題の ページも すこし かわるので、本番と おなじ せってい で はかる(問題の ページだけ かぞえる)
+        el.preview.innerHTML = sheetHtml(sh, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
         paginate(el.preview);
-        return [...el.preview.querySelectorAll("article.sheet")];
+        return [...el.preview.querySelectorAll("article.sheet:not(.answers)")];
       });
       // 問題をふやしたときは、問題数のらんも合わせる
       // (ない数のときは「○問(ふやした)」を たして えらぶ)
-      if (sheet.filledCount && !el.count.disabled) {
-        if (![...el.count.options].some((o) => Number(o.value) === sheet.filledCount)) {
-          const o = new Option(`${sheet.filledCount}問(下が あいたので ふやした)`, String(sheet.filledCount));
-          // つぎに 作るときは もとの 数から ふやしなおす(★を かえると その数は 作れないことが あるため)
-          o.dataset.base = String(spec.count);
-          const after = [...el.count.options].find((x) => Number(x.value) > sheet.filledCount);
-          el.count.add(o, after || null);
-        }
-        el.count.value = String(sheet.filledCount);
+      // まえに ふやした ときの「○問(ふやした)」は けす(もとの 数は spec.count に 入っている)
+      for (const o of [...el.count.options]) if (o.dataset.base) o.remove();
+      if (!el.count.disabled && spec.count != null && [...el.count.options].some((o) => o.value === String(spec.count))) el.count.value = String(spec.count);
+      if (sheet.filledCount && sheet.filledCount !== spec.count && !el.count.disabled) {
+        // いつも「ふやした」の らんに する(ふつうの 5問 などを えらぶと、つぎに 作るとき そこから また ふえて、
+        // おなじ 番号でも 問題が かわって しまう)。つぎに 作るときは もとの 数から ふやしなおす
+        const o = new Option(`${sheet.filledCount}問(${sheet.capped ? "1まいに 入る ぶん" : "下が あいたので ふやした"})`, String(sheet.filledCount));
+        o.dataset.base = String(spec.count);
+        const after = [...el.count.options].find((x) => Number(x.value) > sheet.filledCount);
+        el.count.add(o, after || null);
+        o.selected = true;
       }
       el.preview.innerHTML = sheetHtml(sheet, { policy, withAnswers: el.withAnswers.checked, gradeLabel: `${spec.grade}年`, hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
       paginate(el.preview);
       fitPreview();
       updateSummary();
       buildPager();
-      document.title = `${stripRuby(renderText(sheet.title, policy))} No.${sheet.seed}`;
+      document.title = `${stripRuby(renderText(sheet.title, policy))} 番号${seedCode(sheet.seed)}`;
+      el.seed.value = seedCode(sheet.seed);
       el.print.disabled = false;
     } catch (e) {
       el.preview.innerHTML = "";
@@ -40688,8 +41435,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (el.preview.innerHTML) render();
   });
   el.make.addEventListener("click", render);
+  // 作り直し:つぎの 番号(国語プリントと おなじ)
   el.remake.addEventListener("click", () => {
-    el.seed.value = randomSeed();
+    curSeed = curSeed % 999999 + 1;
+    el.seed.value = String(curSeed);
     render();
   });
   el.print.addEventListener("click", () => window.print());
@@ -40720,6 +41469,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var fileName = (s) => stripRuby(s).replace(/[\\/:*?"<>|\s　]+/g, "_").replace(/^_+|_+$/g, "") || "print";
   // 1ページを画像にする(図の字が切れないように、図のまわりを少し広げてから写す)
+  // PDF の n ページめを 用意する(よこの ページは よこ向きで。1ページめが よこの ときは、たての 1ページめと 入れかえる)
+  function pdfPage(pdf, n, land) {
+    if (n > 1) pdf.addPage("a4", land ? "landscape" : "portrait");
+    else if (land) { pdf.addPage("a4", "landscape"); pdf.deletePage(1); }
+  }
   async function pageCanvas(article) {
     const origSvgs = [...article.querySelectorAll("svg")].map((sv) => ({ r: sv.getBoundingClientRect(), vb: sv.viewBox && sv.viewBox.baseVal, ff: getComputedStyle(sv).fontFamily }));
     return window.html2canvas(article, {
@@ -40762,7 +41516,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     const stage = document.createElement("div");
     stage.className = "preview batch-stage";
     document.body.appendChild(stage);
-    const printPages = [], answerLater = [];
+    const printPages = [], answerLater = [], toCap = [];
     let pdf = null, zip = null, pageNo = 0, title = "", files = [];
     if (opt.out !== "print" && opt.out !== "view") {
       loadLibs();
@@ -40773,12 +41527,13 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       pageNo++;
       const canvas = await pageCanvas(article);
       const base = `${title}_${String(pageNo).padStart(3, "0")}${isAns ? "_答え" : ""}`;
+      const land = article.classList.contains("land");
       if (pdf) {
-        if (pageNo > 1) pdf.addPage();
-        pdf.addImage(canvas, "JPEG", 0, 0, 210, 297, void 0, "FAST");
+        pdfPage(pdf, pageNo, land);
+        pdf.addImage(canvas, "JPEG", 0, 0, land ? 297 : 210, land ? 210 : 297, void 0, "FAST");
       } else if (opt.out === "pdfs") {
-        const one = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-        one.addImage(canvas, "JPEG", 0, 0, 210, 297, void 0, "FAST");
+        const one = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: land ? "landscape" : "portrait", compress: true });
+        one.addImage(canvas, "JPEG", 0, 0, land ? 297 : 210, land ? 210 : 297, void 0, "FAST");
         const b = one.output("blob");
         zip.file(base + ".pdf", b);
         files.push([base + ".pdf", b]);
@@ -40813,41 +41568,82 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const total = secs.reduce((a, sec) => a + sec.problems.reduce((b, p) => b + (p.points || 0), 0), 0);
       return { ...sheet, sections: secs, totalPoints: sheet.totalPoints ? total : null, problemCount: secs.reduce((a, sec) => a + sec.problems.length, 0) };
     };
+    // まとめて 作る ときは 図(筆算など)を 大きくしない。1まいごとに 大きさが かわらないように
+    const hold0 = growHold;
+    growHold = true;
     try {
       const n = opt.n;
       let made = 0;
+      // 1まいめの プリントの ならび(ページごとの 問題の 数・れつの 数)を おぼえて、2まいめ からも おなじ ならびに なる 問題を えらぶ
+      const sigOf = (pages) => pages.map((a) => [...a.querySelectorAll(".body > .block")].map((b) => {
+        const ol = b.querySelector("ol.items");
+        const cols = ol ? getComputedStyle(ol).gridTemplateColumns.split(" ").filter(Boolean).length : 0;
+        return `${b.dataset.sec}:${b.querySelectorAll("li.item").length}:${cols}`;
+      }).join("|"));
+      let tpl = null, tplCount = null, seedNext = spec0.seed;
       for (let i = 0; made < n && i < n * 4; i++) {
         if (batchCancel) break;
-        const spec = { ...spec0, seed: spec0.seed + i };
-        // すうじを かこう は、つぎの プリントへ じゅんばんに つづける
-        if (unit.per) {
-          spec.from = (spec0.from || 1) + i * spec0.count * unit.per;
-          if (spec.from > 100) break;
-        }
+        const room = n - made;
         const render = (sh) => {
           stage.innerHTML = sheetHtml(sh, { policy, withAnswers: opt.answers !== "none", hints: el.hints.checked, answerMode: el.ansStyle.value, trace: el.trace.checked });
           paginate(stage);
           const arts = [...stage.querySelectorAll("article.sheet")];
           return [arts.filter((a) => !a.classList.contains("answers")), arts.filter((a) => a.classList.contains("answers"))];
         };
-        let sheet = filledSheet(spec, (sh) => render(sh)[0]);
-        if (!title) title = fileName(renderText(sheet.title, policy));
-        let [probs, ans] = render(sheet);
-        // ページ数をこえるときは、のこりのページに入る問題だけにする
-        const room = n - made;
-        for (let t = 0; probs.length > room && t < 30; t++) {
-          const cut = trimSheet(sheet, probs, room);
-          if (!cut.problemCount) break;
-          // まだ入らないときは、最後の問題を1つずつへらす
-          if (t > 0) {
-            const last = cut.sections[cut.sections.length - 1];
-            last.problems.pop();
-            if (!last.problems.length) cut.sections.pop();
+        const makeOne = (spec, fixed) => {
+          let sheet = fixed ? buildSheet(spec) : filledSheet(spec, (sh) => render(sh)[0]);
+          if (fixed && spec.gradeData?.fill) sheet.fill = true;
+          let [probs, ans] = render(sheet);
+          // ページ数をこえるときは、のこりのページに入る問題だけにする
+          for (let t = 0; probs.length > room && t < 30; t++) {
+            const cut = trimSheet(sheet, probs, room);
+            if (!cut.problemCount) break;
+            // まだ入らないときは、最後の問題を1つずつへらす
+            if (t > 0) {
+              const last = cut.sections[cut.sections.length - 1];
+              last.problems.pop();
+              if (!last.problems.length) cut.sections.pop();
+            }
+            sheet = cut;
+            [probs, ans] = render(sheet);
           }
-          sheet = cut;
-          [probs, ans] = render(sheet);
+          if (probs.length > room) probs = probs.slice(0, room);
+          const sig = sigOf(probs);
+          // 1まいめと おなじ ページは いくつ あるか(ページ数が ちがえば へらす)
+          const score = tpl ? sig.reduce((a, x, j) => a + (x === tpl[j] ? 1 : 0), 0) - Math.abs(sig.length - Math.min(tpl.length, room)) : 0;
+          const same = tpl ? sig.length === Math.min(tpl.length, room) && sig.every((x, j) => x === tpl[j]) : true;
+          return { sheet, probs, ans, sig, score, same };
+        };
+        let best = null;
+        if (unit.per) {
+          // すうじを かこう は、つぎの プリントへ じゅんばんに つづける
+          const spec = { ...spec0, seed: spec0.seed + i, from: (spec0.from || 1) + i * spec0.count * unit.per };
+          if (spec.from > 100) break;
+          best = makeOne(spec, false);
+        } else {
+          // ためすのは 40回まで・1まいに つき 1.5びょう まで(おそく ならない ように)
+          const tries = tpl ? 40 : 1, t0 = performance.now();
+          for (let t = 0; t < tries && (t === 0 || performance.now() - t0 < 1500); t++) {
+            const spec = { ...spec0, seed: seedNext++ };
+            // 2回に 1回は 1まいめと おなじ 問題数で 作って みる(下を うめる ときの ふえかたが ちがう ことが あるため)
+            const fixed = t % 2 === 1 && tplCount != null && spec.kind !== "matome" && spec.kind !== "test" && spec.kind !== "record";
+            let c;
+            try {
+              c = makeOne(fixed ? { ...spec, count: tplCount } : spec, fixed);
+            } catch (e) {
+              if (!best && t === tries - 1) throw e;
+              continue;
+            }
+            if (!best || c.score > best.score) best = c;
+            if (c.same) break;
+          }
         }
-        if (probs.length > room) probs = probs.slice(0, room);
+        if (!tpl) {
+          tpl = best.sig;
+          tplCount = best.sheet.filledCount || spec0.count || null;
+        }
+        let { sheet, probs, ans } = best;
+        if (!title) title = fileName(renderText(sheet.title, policy));
         // 答えを書きこむ形のときは、答えのページも問題のページと 1まいずつ対応する
         if (ans[0]?.classList.contains("keyed")) ans = ans.slice(0, probs.length);
         // 星の番号は、まとめて作ったページの通し番号にする
@@ -40859,8 +41655,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
           if (opt.answers === "each") printPages.push(...ans);
           else answerLater.push(...ans);
         } else {
-          for (const a of probs) await capture(a, false);
-          if (opt.answers === "each") for (const a of ans) await capture(a, true);
+          // うつすのは あとで まとめて(図の 大きさを ぜんぶの ページで そろえてから)
+          for (const a of probs) toCap.push([a, false]);
+          if (opt.answers === "each") for (const a of ans) toCap.push([a, true]);
           else answerLater.push(...ans);
         }
         prog(made, n + (answerLater.length && opt.out !== "print" && opt.out !== "view" ? 1 : 0), `${made} / ${n} ページ つくりました`);
@@ -40869,7 +41666,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if (opt.out === "print" || opt.out === "view") {
         el.preview.innerHTML = "";
         for (const a of [...printPages, ...answerLater]) el.preview.appendChild(a);
+        // まとめて 作った ぜんぶの ページで、おなじ 問題の 図の 大きさを そろえる
         fitPreview();
+        unifyFigs([...printPages, ...answerLater]);
         document.title = `${title}_${n}ページ`;
         if (opt.out === "view") {
           // 画面に 出すだけ(国語プリントと おなじ)。見てから「印刷」ボタンや 保存が できる
@@ -40885,6 +41684,18 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         await sleep(300);
         window.print();
       } else {
+        stage.innerHTML = "";
+        for (const [a] of toCap) stage.appendChild(a);
+        for (const a of answerLater) stage.appendChild(a);
+        unifyFigs([...toCap.map((x) => x[0]), ...answerLater]);
+        for (const [j, [a, isA]] of toCap.entries()) {
+          if (batchCancel) break;
+          stage.innerHTML = "";
+          stage.appendChild(a);
+          await capture(a, isA);
+          prog(j + 1, toCap.length, `ページを 画像に しています ${j + 1} / ${toCap.length}`);
+          await sleep(0);
+        }
         for (const [j, a] of answerLater.entries()) {
           if (batchCancel) break;
           stage.innerHTML = "";
@@ -40903,6 +41714,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const total = pageNo || printPages.length + answerLater.length;
       return batchCancel ? "とちゅうで やめました" : `できました(問題 ${made}ページ${opt.answers !== "none" ? `＋答え ${total - made}ページ` : ""})`;
     } finally {
+      growHold = hold0;
       stage.remove();
     }
   }
@@ -40945,9 +41757,10 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
   });
 
-  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit"]) el[id].addEventListener("change", () => {
+  for (const id of ["withAnswers", "excludeCurrent", "furigana", "hints", "ansStyle", "trace", "autoFit", "bigBox"]) el[id].addEventListener("change", () => {
     if (id === "ansStyle") store.set("ansStyle", el.ansStyle.value);
     if (id === "autoFit") store.set("autoFit", el.autoFit.checked ? "1" : "0");
+    if (id === "bigBox") store.set("bigBox", el.bigBox.checked ? "1" : "0");
     if (el.preview.innerHTML) render();
   });
   var version = document.querySelector('meta[name="app-version"]')?.content || "dev";
@@ -40982,7 +41795,22 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   if (q.get("excludeCurrent") === "1") el.excludeCurrent.checked = true;
   if (q.get("furigana") === "1") el.furigana.checked = true;
   if (q.get("hints") === "1") el.hints.checked = true;
-  el.seed.value = q.get("seed") || randomSeed();
+  curSeed = Math.max(1, Math.min(999999, Number(q.get("seed")) || 1));
+  el.seed.value = String(curSeed);
+  // 番号の 入力:6けた までは 問題の 番号だけ、それより 長い ときは 設定ごと もどす
+  el.seed.addEventListener("change", () => {
+    const v = el.seed.value.replace(/\D/g, "");
+    el.msg.textContent = "";
+    if (!v) { el.seed.value = seedCode(curSeed); return; }
+    if (v.length <= 6) { curSeed = Math.max(1, Number(v)); render(); return; }
+    const r = codeApply(v);
+    if (typeof r === "string") { el.msg.textContent = r; return; }
+    curSeed = r.seed;
+    render();
+    if (r.msg) el.msg.textContent = r.msg;
+  });
+  // ?no=番号 で ひらくと、その プリントを 出す
+  if (q.get("no")) setTimeout(() => { el.seed.value = q.get("no"); el.seed.dispatchEvent(new Event("change")); }, 0);
   // ===== メニュー画面 =====
   var store = {
     get(k) {
@@ -40994,6 +41822,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   };
   if (["key", "list"].includes(store.get("ansStyle"))) el.ansStyle.value = store.get("ansStyle");
   if (store.get("autoFit") === "0") el.autoFit.checked = false;
+  if (store.get("bigBox") === "0") el.bigBox.checked = false;
   $("btnFav").addEventListener("click", favToggle);
   $("panel").addEventListener("change", () => favSync());
   // 問題数の −/＋:となりの 数に うごかして、数字を ぴょこっと
@@ -41011,7 +41840,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   var homeGrade = store.get("grade") !== null && GRADES[Number(store.get("grade"))] ? Number(store.get("grade")) : 3;
   var homeLevel = LEVELS[store.get("level")] ? store.get("level") : "basic";
   var SUB_KIND = { drill: "計算", word: "基本", figure: "図・実験", yoji: "え" };
-  var KIND_SHORT = { practice: "練習プリント", drill: "計算問題", word: "基本問題", figure: "図・実験", record: "記録シート", matome: "まとめプリント", test: "まとめテスト", yoji: "絵で答える" };
+  var KIND_SHORT = { practice: "練習プリント", drill: "計算問題", word: "基本問題", figure: "図・実験", record: "観察カード", matome: "まとめプリント", test: "まとめテスト", yoji: "絵で答える" };
   var homeEl = $("home");
   $("versionHome").textContent = versionLabel;
   // キャラクターのせりふとポーズ
@@ -41051,7 +41880,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   function domainCard(g3, u2, hit) {
     const subs = unitSubs(g3, u2);
     const kinds = unitKindsAvailable(u2);
-    const subBtn = ([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
+    const subBtn = ([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
     // 小分類で しぼったとき:あう小単元を すぐ見せる(単元ぜんたいの ボタンは、単元名が あうときだけ)
     // 単元名で あったときは 単元ぜんたいを 見せる(「ながさ・かさ・ひろさ」のように いくつも まざった 単元は、あう小単元を見せる)
     const only = hit && hit.subs.length && hit.subs.length < subs.length - 1 && (!hit.unit || u2.name.includes("・")) ? hit.subs : null;
@@ -41080,8 +41909,22 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     $("homeUnits").innerHTML = out.join("") || '<p class="dm-none">この分野の内容は まだありません</p>';
   }
   // ===== あたらしく なったこと(ホームの上)。あたらしい ものを 上に 足していく。ボタンで その プリントへ とぶ =====
+  // ★ 機能を 足したら ここにも 1行 足すこと。国語プリントと おなじく、かならず 学年の タグと「つくる ›」(g・unit・sub・kind)か tag を つける
   // { d:日づけ, t:文, g:学年/段階, unit, sub:小単元(0=単元のまま), kind, opts:{設定}, domain:分野べつを ひらく }
+  // プリントの リクエスト(Google フォーム)。URL を 入れると ホームの「あたらしく なったこと」の下と フッターに ボタンが 出る。空なら 出ない
+  var REQUEST_URL = "";
+  function renderRequest() {
+    const ok = /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/.test(REQUEST_URL);
+    const f = $("footReq");
+    if (f) { f.hidden = !ok; if (ok) f.href = REQUEST_URL; }
+    return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
+  }
   var CHANGES = [
+    { d: "26/12/10", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)。スマホでは つまみが「まと宿」", tag: "まとめて宿題", hw: true },
+    { d: "26/12/10", t: "プリントの 番号を 国語・算数プリントと おなじ しくみに しました。右下の「番号」を「くわしい設定」の「番号」に 入れると、どの 端末でも 同じ プリントに なります。「作り直し」は つぎの 番号です", tag: "ホーム" },
+    { d: "26/12/10", t: "タブレットで とく:1問ずつ 大きく 出して、その場で ○×(算数プリントと 同じ)", tag: "タブレット" },
+    { d: "26/12/10", t: "図の 大きさを ページごとに そろえる・まとめて作る ときも 1まいめと 同じ ならびに・問題数を 多く しても 1まいに 入る ぶんだけに", tag: "プリント" },
+    { d: "26/12/10", t: "ボタンの 絵文字を 絵に・ホーム画面に 入れると ネットが なくても ひらける・版の 表示を 自動に", tag: "ホーム" },
     { d: "26/11/28", t: "絵で答える:「〜は どれ? ○を つけよう」・せんで むすぼう・そだつ じゅんばん(1・2年 生活科・特別支援の 小学部)", g: 2, unit: "s2-01", kind: "yoji" },
     { d: "26/11/26", t: "ChatGPT の 絵を 足す(まちの しせつ・学校の へや・惑星・火山・子宮・ダニエル電池・日本地図 など)", g: 9, unit: "k3-12", kind: "figure" },
     { d: "26/11/26", t: "ホームを 算数プリントと おなじ 形に(ロゴ・3つの タブ・お気に入り・カードの 見本・うごく UI)", tag: "ホーム" },
@@ -41104,11 +41947,12 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const tag = c.tag || (c.domain ? "分野べつ" : u2 ? (isStage(c.g) ? gradeName(c.g).replace(/段階$/, "") : gradeName(c.g)) : "");
       const full = c.domain ? `分野べつ › ${c.domain}` : u2 ? `${gradeName(c.g)} › ${u2.name}${tp ? ` › ${rubyBase(tp.label)}` : ""}` : "";
       const inner = `<span class="nw-date">${esc2(c.d)}</span>${tag ? `<span class="nw-tag${c.g != null ? ` g${c.g}` : " nog"}">${esc2(tag)}</span>` : ""}<span class="nw-text">${esc2(c.t)}</span>`;
-      const link = c.domain || u2;
-      return `<li>${link ? `<button type="button" class="nw-row" data-ci="${i}" title="${esc2(full)}"${u2 ? ` data-g="${c.g}" data-unit="${c.unit}" data-kind="${c.kind}" data-sub="${c.sub || 0}"` : ""}>${inner}<span class="nw-go">${c.domain ? "ひらく" : "つくる"} ›</span></button>` : `<div class="nw-row">${inner}</div>`}</li>`;
-    }).join("")}</ul>`;
+      const link = c.domain || u2 || c.hw;
+      return `<li>${link ? `<button type="button" class="nw-row" data-ci="${i}" title="${esc2(full)}"${u2 ? ` data-g="${c.g}" data-unit="${c.unit}" data-kind="${c.kind}" data-sub="${c.sub || 0}"` : ""}>${inner}<span class="nw-go">${c.domain || c.hw ? "ひらく" : "つくる"} ›</span></button>` : `<div class="nw-row">${inner}</div>`}</li>`;
+    }).join("")}</ul>${renderRequest()}`;
   }
   function goChange(c) {
+    if (c.hw) { if (hw) hwListOpen(); else hwStartOpen(); return; }
     if (c.domain) {
       if (!isStage(homeGrade)) {
         const st = Number(store.get("stage"));
@@ -41177,7 +42021,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   // 画面の 大きさが かわったり、ホームに もどったり したときは、うごかさずに おきなおす
   function reSeg() {
-    for (const box of [$("homeLevels"), $("homeTabs")]) {
+    for (const box of [$("homeLevels"), $("homeTabs"), $("modeSw")]) {
       if (!box) continue;
       box.querySelector(".seg-thumb")?.remove();
       box._seg = null;
@@ -41211,7 +42055,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     $("homeAges").classList.toggle("stage-note", stageMode);
     // くらしの数学:まとめの PDF(62ページ・答えつき)をひらくリンク
     const pdf = tab === "stage" && GRADES[homeGrade]?.pdf;
-    if (pdf) $("homeAges").insertAdjacentHTML("beforeend", `<a class="home-pdf" href="${esc2(pdf.href)}" target="_blank" rel="noopener">📄 ${esc2(pdf.label)}</a>`);
+    if (pdf) $("homeAges").insertAdjacentHTML("beforeend", `<a class="home-pdf" href="${esc2(pdf.href)}" target="_blank" rel="noopener"><img class="ic" src="{{UI:ic_pdf}}" alt="">${esc2(pdf.label)}</a>`);
     // 教科書の順(3年〜中3 だけ)
     $("homePubWrap").hidden = stageMode || homeGrade < 3 || homeGrade > 9 || !PUB_KEYS.length;
     $("homePub").innerHTML = `<option value="">ふつうの順</option>` + PUB_KEYS.map((k) => `<option value="${k}"${k === homePub ? " selected" : ""}>${esc2(PUB_ORDER[k].name)}</option>`).join("");
@@ -41229,7 +42073,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
         ${ready ? thumbSpan(homeGrade, u2) : ""}<div class="ucard-head"><span class="uno${u2.numberless ? " extra" : ""}">${u2.numberless ? "補" : u2.order}</span><span class="uname">${esc2(u2.name)}</span></div>
         ${u2.domain ? `<div class="udomain">${esc2(u2.domain)}</div>` : ""}
         <div class="ukinds">${ready ? kinds.map((k) => `<button type="button" class="uk k-${k}" data-unit="${u2.id}" data-kind="${k}">${stageMode && k === "yoji" ? "えのプリント" : KIND_SHORT[k]}</button>`).join("") : '<span class="soon">準備中</span>'}</div>
-        ${subs.length > 1 ? `<details class="usubs"><summary>小単元をえらぶ(${subs.length})</summary><ol class="usub-list">${subs.map(([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("")).join("")}</ol></details>` : ""}
+        ${subs.length > 1 ? `<details class="usubs"><summary>小単元をえらぶ(${subs.length})</summary><ol class="usub-list">${subs.map(([tp, n]) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${esc2(tp.label)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("")).join("")}</ol></details>` : ""}
       </div>`;
     }).join("");
     if (homeDomain) renderDomain();
@@ -41288,7 +42132,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     hits.sort((a, b) => b.nameHit - a.nameHit);
     const kindBtn = (g3, u2, k) => `<button type="button" class="uk k-${k}" data-g="${g3}" data-unit="${u2.id}" data-kind="${k}">${stageMode && k === "yoji" ? "えのプリント" : KIND_SHORT[k]}</button>`;
-    const subBtn = (g3, u2, tp, n) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"><span class="usub-no">${n}</span><span class="usub-name">${markHit(rubyBase(tp.label), words)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
+    const subBtn = (g3, u2, tp, n) => topicKinds(tp).map((k) => `<li><button type="button" class="usb" data-g="${g3}" data-unit="${u2.id}" data-sub="${n}" data-kind="${k}"${tp.paper ? " data-paper" : ""}><span class="usub-no">${n}</span><span class="usub-name">${markHit(rubyBase(tp.label), words)}</span><span class="usub-kind">${SUB_KIND[k]}</span></button></li>`).join("");
     const MAX = 60;
     $("homeFound").innerHTML = `<p class="hf-head">「<b>${esc2(raw.trim())}</b>」${stageMode ? "(特別支援の段階)" : ""}:${hits.length ? `${hits.length}この単元が見つかりました${hits.length > MAX ? `(はじめの${MAX}こ)` : ""}` : "見つかりませんでした。ことばをかえてみてください(れい:グラフ、時計、分数、面積)"}</p>
       <div class="home-units">${hits.slice(0, MAX).map(({ g3, u2, subs, subHit, unitHit, why }) => `<div class="ucard g${g3}">
@@ -41320,6 +42164,455 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (v === "home") reSeg();
     window.scrollTo(0, 0);
   }
+  // ===== タブレットで とく(プリントとは べつの 学習モード) =====
+  // プリントと おなじ 問題を 1問ずつ 大きく 出す。答えの 四角が 数なら 数字ボタンで 入れて その場で ○×。
+  // 数で ない 答え(図・ことば など)は「こたえを みる」→ じぶんで ○× を つける。ネットが なくても うごく
+  // ひらいた ときは いつも「プリントを つくる」(先生の ねがい)。子ども用に さいしょから タブレットに したい ときは ?mode=tablet
+  var appMode = new URLSearchParams(location.search).get("mode") === "tablet" ? "tablet" : "print";
+  function setMode(m) {
+    appMode = m;
+    store.set("mode", m);
+    document.body.dataset.mode = m;
+    const sw = $("modeSw");
+    for (const b of sw.querySelectorAll("button")) b.classList.toggle("on", b.dataset.mode === m);
+    sw.querySelector(".seg-thumb")?.remove();
+    segSlide(sw);
+    $("modeNote").hidden = m !== "tablet";
+  }
+  $("modeSw")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b || b.dataset.mode === appMode) return;
+    setMode(b.dataset.mode);
+    mascot(...(appMode === "tablet" ? ["idea", "タブレットで<br>とく モードだよ！"] : ["guide", "プリントを<br>つくる モードだよ"]));
+  });
+  var SV = { qs: [], i: 0, res: [], tries: 0, slot: 0, ctx: null, busy: false };
+  var svNorm = (x) => String(x ?? "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[．]/g, ".").replace(/[－−]/g, "-").replace(/[\s,，　]/g, "");
+  var svNum = (x) => /^-?\d+(\.\d+)?$/.test(svNorm(x));
+  // 答えの 字を「数」と「ことば」に わける(れい「8じ30ぷん」→ 8・じ・30・ぷん)。式や 分数は あつかわない
+  function svTok(x) {
+    const s0 = String(x ?? "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[．]/g, ".").replace(/[\s　]/g, "");
+    if (!s0 || s0.length > 16 || /[＋+×÷＝=／/()（）:：]/.test(s0) || /,\d/.test(s0)) return null;
+    const parts = s0.split(/(\d+(?:\.\d+)?)/).filter((p, i) => p !== "" || i % 2);
+    const nums = parts.filter((p) => /^\d/.test(p));
+    if (!nums.length || nums.length > 3) return null;
+    return parts.map((p) => (/^\d/.test(p) ? { n: p } : { t: p }));
+  }
+  function openSolve(unitId, kind, sub = 0) {
+    el.grade.value = String(homeGrade);
+    refreshUnits();
+    el.unit.value = unitId;
+    refreshKinds();
+    if (!el.subWrap.hidden) {
+      el.subunit.value = String(sub || 0);
+      refreshSubKinds();
+    }
+    el.kind.value = kind;
+    refreshCounts();
+    el.level.value = homeLevel;
+    SV.ctx = { unitId, kind, sub };
+    document.body.dataset.view = "solve";
+    window.scrollTo(0, 0);
+    if (location.hash !== "#solve") location.hash = "solve";
+    startSolve();
+  }
+  // 問題を つくって、1問ずつの データに する
+  var SV_RED = /^#d7263d$/i, SV_GRAY = /^#c2c2c2$/i;
+  // 図の 問題で「○を つける」「せんで むすぶ」なら、答えの 図から 正しい ばしょを とりだす
+  function svTargets(pr) {
+    const A = pr?.answer?.figure, F = pr?.figure;
+    if (!A || !F || A.type !== "draw" || F.type !== "draw") return null;
+    const reds = A.items.filter((it) => SV_RED.test(it.color || "") || SV_RED.test(it.fill || ""));
+    if (!reds.length) return null;
+    // 図の 中の 四角に 数を 書く 問題(かずを かぞえよう など):数字ボタンで 入れる
+    const texts = reds.filter((it) => it.t === "text");
+    if (texts.length === reds.length && texts.length <= 12 && texts.every((it) => /^\d{1,3}$/.test(String(it.s).trim()))) return { type: "num", slots: texts.map((it) => ({ x: it.x, y: it.y, size: it.size || 4.2, v: String(it.s).trim(), anchor: it.anchor || "middle" })) };
+    const rings = reds.filter((it) => it.t === "circle" && (!it.fill || it.fill === "none"));
+    if (rings.length === reds.length) return { type: "ring", rings: rings.map((r) => ({ x: r.cx, y: r.cy, r: r.r })) };
+    const lines = reds.filter((it) => it.t === "line");
+    if (lines.length !== reds.length) return null;
+    const dots = F.items.filter((it) => it.t === "dot").map((d) => ({ x: d.x, y: d.y }));
+    const near = (x, y) => { let bi = -1, bd = 3.5; dots.forEach((d, i) => { const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; bi = i; } }); return bi; };
+    const pairs = lines.map((l) => [near(l.x1, l.y1), near(l.x2, l.y2)]);
+    if (dots.length < 2 || pairs.some(([i, j]) => i < 0 || j < 0 || i === j)) return null;
+    const given = F.items.filter((it) => it.t === "line" && SV_GRAY.test(it.color || "")).map((l) => [near(l.x1, l.y1), near(l.x2, l.y2)]).filter(([i, j]) => i >= 0 && j >= 0);
+    return { type: "line", dots, pairs, given };
+  }
+  function makeSolveQs() {
+    curSeed = randomSeed();
+    el.seed.value = String(curSeed);
+    const spec = currentSpec(), kind = spec.kind;
+    if (!spec.gradeData || !spec.unitId) throw new Error("この 単元は まだ とけません");
+    // 問題数:ドリル・えの プリントは 10問、ほかは 5問(つくれない ときは へらす)
+    let sheet = null, err = null;
+    for (const c of ["drill", "word", "figure", "yoji"].includes(kind) ? [kind === "drill" || kind === "yoji" ? 10 : 5, 5, 3, spec.count] : [spec.count]) {
+      try { sheet = buildSheet({ ...spec, count: c }); break; } catch (e) { err = e; }
+    }
+    if (!sheet) throw err;
+    const policy = makeKanjiPolicy(kanji_default, spec.gradeData?.grade ?? spec.grade, { excludeCurrentGrade: el.excludeCurrent.checked, furigana: el.furigana.checked });
+    const work = $("svWork");
+    work.innerHTML = sheetHtml(sheet, { policy, withAnswers: true, gradeLabel: "", hints: false, answerMode: "key", trace: false });
+    // 1問ずつに わける:ふつうは ol.items の li 1つが 1問。文章題・絵の 問題は section 1つが 1問
+    const qs = [];
+    const plain = (node) => { const c = node.cloneNode(true); c.querySelectorAll("rt, rp").forEach((x) => x.remove()); return c.textContent.trim(); };
+    // 答えの ページ(article.answers)は 問題に しない(えの プリントは 答えの ページが べつに あり、6問めから 答えが 見えていた)
+    for (const sec of work.querySelectorAll("article.sheet:not(.answers) section.block")) {
+      const S0 = sheet.sections.find((x) => String(x.no) === sec.dataset.sec);
+      const lis = [...sec.querySelectorAll(":scope ol.items > li")];
+      if (lis.length) {
+        lis.forEach((li, k) => {
+          const pr = S0?.problems[k];
+          if ((sec.dataset.example === "1" && k === 0) || pr?.example || pr?.paper) return; // れい・かみ だけの 問題 は とばす
+          const toks = [...li.querySelectorAll(".kbox")].map((kb) => kb.querySelector(".kv") ? svTok(plain(kb.querySelector(".kv"))) : null);
+          const ok = toks.length > 0 && toks.every(Boolean) && !li.querySelector(".key-fig");
+          qs.push({ instr: sec.querySelector(".block-text")?.innerHTML || "", html: li.outerHTML, word: false, toks: ok ? toks : null, tg: ok ? null : svTargets(pr), afig: pr?.answer?.figure ? figureHtml(pr.answer.figure, policy) : null });
+        });
+      } else {
+        const pr = S0?.problems[0];
+        if (pr?.example || pr?.paper) continue;
+        // 文章題は「答え」の 行だけを 数字で 入れる(しきは ノートに)
+        const line = [...sec.querySelectorAll(".ws-line")].find((l) => /答|こた/.test(l.querySelector(".ws-label")?.textContent || ""));
+        const kl = line?.querySelector(".key-line"), tk = kl ? svTok(plain(kl)) : null;
+        const kbs = line ? [] : [...sec.querySelectorAll(".kbox")].map((kb) => kb.querySelector(".kv") ? svTok(plain(kb.querySelector(".kv"))) : null);
+        const toks = tk ? [tk] : kbs.length && kbs.every(Boolean) && !sec.querySelector(".key-fig") ? kbs : null;
+        qs.push({ instr: "", html: sec.outerHTML, word: true, line: !!tk, toks, tg: toks ? null : svTargets(pr), afig: pr?.answer?.figure ? figureHtml(pr.answer.figure, policy) : null });
+      }
+    }
+    $("svTitle").innerHTML = `${t(sheet.unitTitle ?? sheet.title, policy)}<span style="color:#b8860b;margin-left:8px">${"★".repeat({ basic: 1, normal: 2, challenge: 3 }[spec.level] || 1)}</span>`;
+    work.innerHTML = "";
+    return qs;
+  }
+  function startSolve(list) {
+    $("svEnd").hidden = true;
+    $("svMain").hidden = false;
+    try {
+      SV.qs = list ? list.map((q) => ({ ...q })) : makeSolveQs();
+    } catch (e) {
+      SV.qs = [];
+      $("svStage").innerHTML = `<p class="sv-instr">${esc2(e.message)}</p>`;
+      $("svCtrl").innerHTML = "";
+      return;
+    }
+    if (!SV.qs.length) {
+      $("svStage").innerHTML = '<p class="sv-instr">この プリントは タブレットでは とけません。</p>';
+      $("svCtrl").innerHTML = "";
+      return;
+    }
+    SV.i = 0;
+    SV.res = [];
+    showQ();
+  }
+  // 問題を、スクロール しないで 1画面に 入る 大きさに する
+  function svFit(box) {
+    const fit = box.querySelector(".sv-fit"), wrap = fit?.parentElement;
+    if (!fit) return;
+    fit.style.transform = "";
+    fit.style.left = "0px";
+    fit.style.top = "0px";
+    const w = fit.scrollWidth || fit.getBoundingClientRect().width, h = fit.scrollHeight;
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+    const k = Math.max(0.25, Math.min(3.2, (W - 4) / Math.max(1, w), (H - 4) / Math.max(1, h)));
+    fit.style.transform = `scale(${k})`;
+    fit.style.left = `${Math.max(0, (W - w * k) / 2)}px`;
+    fit.style.top = `${Math.max(0, Math.min(40, (H - h * k) / 2))}px`;
+  }
+  function svSheet(html, keyed, word) {
+    return `<div class="sv-wrap"><div class="sv-fit"><article class="sheet sv-sheet${keyed ? " answers keyed" : ""}">${word ? html : `<ol class="items">${html}</ol>`}</article></div></div>`;
+  }
+  const svPad = () => `<div class="sv-pad">${[7, 8, 9, 4, 5, 6, 1, 2, 3].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join("")}<button type="button" class="sv-del" data-k="del"><img class="ic" src="{{UI:ic_erase}}" alt="">けす</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button></div>`;
+  function showQ() {
+    const q = SV.qs[SV.i];
+    SV.tries = 0;
+    SV.slot = 0;
+    SV.busy = false;
+    SV.marks = [];
+    SV.links = [];
+    $("svProg").textContent = `${SV.i + 1} / ${SV.qs.length}`;
+    $("svBar").style.width = `${SV.i / SV.qs.length * 100}%`;
+    const st = $("svStage");
+    st.innerHTML = (q.instr ? `<div class="sv-instr">${q.instr}</div>` : "") + svSheet(q.html, false, q.word);
+    // 答えの 四角を、数字ボタンで 入れる「ます」に かえる
+    let n = 0;
+    q.keys = null;
+    if (q.toks) {
+      const holders = q.word && q.line ? (() => {
+        const line = [...st.querySelectorAll(".ws-line")].find((l) => /答|こた/.test(l.querySelector(".ws-label")?.textContent || ""));
+        st.querySelectorAll(".ws-line").forEach((l) => { if (l !== line) l.remove(); });
+        const r = line.querySelector(".ws-rule");
+        r.innerHTML = '<span class="abox ans"></span>';
+        return [r.firstChild];
+      })() : [...st.querySelectorAll(".kbox")].map((kb) => kb.querySelector(".abox, .box, .aline") || kb);
+      q.keys = [];
+      holders.forEach((h, j) => {
+        h.innerHTML = q.toks[j].map((p) => p.n != null ? (q.keys.push(p.n), `<span class="sv-slot" data-i="${n++}"></span>`) : `<span class="sv-unit">${esc2(p.t)}</span>`).join("");
+        h.classList.add("sv-box");
+      });
+    }
+    st.querySelectorAll(".key").forEach((k) => k.remove());
+    const ctrl = $("svCtrl");
+    if (q.keys) {
+      ctrl.innerHTML = `${svPad()}<button type="button" class="sv-go" id="svGo">こたえあわせ</button>${q.keys.length > 1 ? '<div class="sv-help">四角を おすと、入れる ところを かえられます</div>' : ""}`;
+      svSelect(0);
+    } else if (q.tg?.type === "num") {
+      // 図の 中の 四角に 数字ボタンで 数を 入れる
+      const svg = st.querySelector(".sv-fit svg.draw");
+      q.keys = q.tg.slots.map((sl) => sl.v);
+      if (svg) svg.insertAdjacentHTML("beforeend", `<g class="sv-fslots">${q.tg.slots.map((sl, i) => {
+        const w = Math.max(sl.size * 1.3, sl.size * 0.62 * Math.max(1, sl.v.length) + 2.4), x0 = sl.anchor === "start" ? sl.x - 1 : sl.anchor === "end" ? sl.x - w + 1 : sl.x - w / 2;
+        return `<g class="sv-fslot" data-i="${i}"><rect x="${x0}" y="${sl.y - sl.size * 0.95}" width="${w}" height="${sl.size * 1.25}" rx="1.2"/><text x="${x0 + w / 2}" y="${sl.y}" font-size="${sl.size}" text-anchor="middle"></text></g>`;
+      }).join("")}</g>`);
+      ctrl.innerHTML = `${svPad()}<button type="button" class="sv-go" id="svGo">こたえあわせ</button>${q.keys.length > 1 ? '<div class="sv-help">四角を おすと、入れる ところを かえられます</div>' : ""}`;
+      svSelect(0);
+    } else if (q.tg) {
+      // 図に ちょくせつ ○を つける/せんを ひく
+      const svg = st.querySelector(".sv-fit svg.draw");
+      if (svg) {
+        svg.classList.add("sv-touch");
+        svg.insertAdjacentHTML("beforeend", '<g class="sv-user"></g>');
+        if (q.tg.type === "line") for (const [i, j] of q.tg.given) SV.links.push({ i, j, given: true });
+        svDrawUser();
+      }
+      ctrl.innerHTML = `<div class="sv-help big">${q.tg.type === "ring" ? "○を つける ところを ゆびで おそう。<br>もう いちど おすと けせるよ。" : "点から 点へ ゆびで なぞって、せんで むすぼう。"}</div><button type="button" class="sv-go" id="svGo">こたえあわせ</button>`;
+    } else {
+      ctrl.innerHTML = `<button type="button" class="sv-go" id="svShow"><img class="ic" src="{{UI:ic_look}}" alt="" style="margin:0 8px 0 0">こたえを みる</button><div class="sv-help">ノートや 紙に といてから、こたえを みよう</div>`;
+    }
+    requestAnimationFrame(() => svFit(st));
+  }
+  // ===== 図に ○を つける・せんで むすぶ =====
+  const svSvg = () => $("svStage").querySelector("svg.sv-touch");
+  function svPt(svg, e) {
+    const m = svg.getScreenCTM();
+    if (!m) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }
+  function svDrawUser(extra = "") {
+    const svg = svSvg(), q = SV.qs[SV.i];
+    if (!svg) return;
+    const g = svg.querySelector(".sv-user");
+    let h = "";
+    if (q.tg.type === "ring") {
+      const rr = q.tg.rings.map((r) => r.r).sort((a, b) => a - b)[q.tg.rings.length >> 1];
+      for (const m of SV.marks) h += `<circle cx="${m.x}" cy="${m.y}" r="${rr}" fill="none" stroke="${m.bad ? "#d7263d" : "#1d4ed8"}" stroke-width="1.2" class="${m.bad ? "bad" : ""}"/>`;
+    } else {
+      const D = q.tg.dots;
+      for (const l of SV.links) h += `<line x1="${D[l.i].x}" y1="${D[l.i].y}" x2="${D[l.j].x}" y2="${D[l.j].y}" stroke="${l.given ? "#c2c2c2" : l.bad ? "#d7263d" : "#1d4ed8"}" stroke-width="1.2" stroke-linecap="round" class="${l.bad ? "bad" : ""}"/>`;
+      for (const d of D) h += `<circle cx="${d.x}" cy="${d.y}" r="5" fill="transparent"/>`;
+    }
+    g.innerHTML = h + extra;
+  }
+  let svDrag = null;
+  $("svStage")?.addEventListener("pointerdown", (e) => {
+    const svg = e.target.closest?.("svg.sv-touch"), q = SV.qs[SV.i];
+    if (!svg || !q?.tg || SV.busy) return;
+    e.preventDefault();
+    const p = svPt(svg, e);
+    if (!p) return;
+    if (q.tg.type === "ring") {
+      const rr = Math.max(...q.tg.rings.map((r) => r.r));
+      const hit = SV.marks.findIndex((m) => Math.hypot(m.x - p.x, m.y - p.y) < rr * 0.8);
+      if (hit >= 0) SV.marks.splice(hit, 1); else SV.marks.push({ x: p.x, y: p.y });
+      svDrawUser();
+      return;
+    }
+    const D = q.tg.dots;
+    let bi = -1, bd = 9;
+    D.forEach((d, i) => { const dd = Math.hypot(d.x - p.x, d.y - p.y); if (dd < bd) { bd = dd; bi = i; } });
+    if (bi < 0 || SV.links.some((l) => l.given && (l.i === bi || l.j === bi))) return; // れいの 点は つかわない
+    svDrag = { i: bi, svg };
+    try { svg.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  $("svStage")?.addEventListener("pointermove", (e) => {
+    if (!svDrag) return;
+    e.preventDefault();
+    const p = svPt(svDrag.svg, e), d = SV.qs[SV.i].tg.dots[svDrag.i];
+    if (p) svDrawUser(`<line x1="${d.x}" y1="${d.y}" x2="${p.x}" y2="${p.y}" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="2 1.5" stroke-linecap="round"/>`);
+  });
+  const svDrop = (e) => {
+    if (!svDrag) return;
+    const q = SV.qs[SV.i], D = q.tg.dots, p = svPt(svDrag.svg, e), a = svDrag.i;
+    svDrag = null;
+    let bi = -1, bd = 10;
+    if (p) D.forEach((d, i) => { const dd = Math.hypot(d.x - p.x, d.y - p.y); if (dd < bd) { bd = dd; bi = i; } });
+    const keep = (l) => l.given || (l.i !== a && l.j !== a && l.i !== bi && l.j !== bi);
+    if (bi >= 0 && SV.links.some((l) => l.given && (l.i === bi || l.j === bi))) bi = -2; // れいの 点には つながない
+    if (bi === -2) {
+      // なにも しない
+    } else if (bi < 0 || bi === a) {
+      // 点を おすだけ:その 点の せんを けす
+      SV.links = SV.links.filter((l) => l.given || (l.i !== a && l.j !== a));
+    } else if (!SV.links.some((l) => l.given && ((l.i === a && l.j === bi) || (l.i === bi && l.j === a)))) {
+      SV.links = SV.links.filter(keep);
+      SV.links.push({ i: a, j: bi });
+    }
+    svDrawUser();
+  };
+  $("svStage")?.addEventListener("pointerup", svDrop);
+  $("svStage")?.addEventListener("pointercancel", () => { svDrag = null; svDrawUser(); });
+  function svCheckFig() {
+    const q = SV.qs[SV.i], tg = q.tg;
+    let good, wrongIdx;
+    if (tg.type === "ring") {
+      const R2 = (r) => Math.max(r.r * 0.95, 9);
+      const inT = (m) => tg.rings.some((r) => Math.hypot(r.x - m.x, r.y - m.y) <= R2(r));
+      const covered = tg.rings.every((r) => SV.marks.some((m) => Math.hypot(r.x - m.x, r.y - m.y) <= R2(r)));
+      wrongIdx = SV.marks.map((m, i) => inT(m) ? -1 : i).filter((i) => i >= 0);
+      good = covered && !wrongIdx.length;
+    } else {
+      const key = (i, j) => (i < j ? `${i}-${j}` : `${j}-${i}`);
+      const T = new Set(tg.pairs.map(([i, j]) => key(i, j)));
+      const U = SV.links.map((l) => key(l.i, l.j));
+      wrongIdx = SV.links.map((l, k) => T.has(U[k]) ? -1 : k).filter((k) => k >= 0);
+      good = !wrongIdx.length && T.size === new Set(U).size && [...T].every((x) => U.includes(x));
+    }
+    if (good) {
+      svFx(true, SV.tries ? "できたね！" : ["せいかい！", "すごい！", "やったね！"][SV.i % 3]);
+      return svNext(true);
+    }
+    SV.tries++;
+    const arr = tg.type === "ring" ? SV.marks : SV.links;
+    if (SV.tries < 2) {
+      svFx(false, wrongIdx.length ? "おしい！ もう1回" : "まだ あるよ！ もう1回");
+      wrongIdx.forEach((k) => arr[k].bad = true);
+      svDrawUser();
+      SV.busy = true;
+      setTimeout(() => {
+        if (tg.type === "ring") SV.marks = SV.marks.filter((m) => !m.bad); else SV.links = SV.links.filter((l) => !l.bad);
+        SV.busy = false;
+        svDrawUser();
+      }, 700);
+      return;
+    }
+    // 2回 まちがえたら、正しい 答えを 赤で 見せる
+    svFx(false, "こたえを みてみよう", "look");
+    const D = tg.dots;
+    svDrawUser(tg.type === "ring" ? tg.rings.map((r) => `<circle cx="${r.x}" cy="${r.y}" r="${r.r}" fill="none" stroke="#d7263d" stroke-width="1.1" stroke-dasharray="2.4 1.4"/>`).join("") : tg.pairs.map(([i, j]) => `<line x1="${D[i].x}" y1="${D[i].y}" x2="${D[j].x}" y2="${D[j].y}" stroke="#d7263d" stroke-width="1" stroke-dasharray="2.4 1.4"/>`).join(""));
+    SV.res[SV.i] = false;
+    SV.busy = true;
+    $("svCtrl").innerHTML = '<div class="sv-help">あかい ところが こたえだよ</div><button type="button" class="sv-go" id="svNextBtn">つぎへ<img class="ic" src="{{UI:ic_next}}" alt=""></button>';
+  }
+  function svSelect(j) {
+    SV.slot = j;
+    $("svStage").querySelectorAll(".sv-slot, .sv-fslot").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === j));
+  }
+  // ます(HTML の 四角 か 図の 中の 四角)の 字を よむ・書く
+  const svGet = (b) => (b.classList.contains("sv-fslot") ? b.querySelector("text").textContent : b.textContent);
+  const svSet = (b, v) => { if (b.classList.contains("sv-fslot")) b.querySelector("text").textContent = v; else b.textContent = v; };
+  function svType(k) {
+    const q = SV.qs[SV.i];
+    if (!q?.keys || SV.busy) return;
+    const b = $("svStage").querySelector(`.sv-slot[data-i="${SV.slot}"], .sv-fslot[data-i="${SV.slot}"]`);
+    if (!b) return;
+    b.classList.remove("bad", "show");
+    let v = svGet(b);
+    if (k === "del") v = v.slice(0, -1);
+    // 大きい数(1おく など)も 入れられるように、答えの けた数 +3 まで(すくなくとも 7けた)
+    else if (v.length < Math.max(7, String(q.keys[SV.slot] ?? "").length + 3) && !(k === "." && v.includes("."))) v += k;
+    svSet(b, v);
+    requestAnimationFrame(() => svFit($("svStage")));
+  }
+  // ○:はなまる、×:もう1回(くるっと やじるし)、2回 まちがえた ときは 虫めがね(こたえを みよう)
+  var SV_FX = { ok: "{{UI:ic_maru}}", ng: "{{UI:ic_retry}}", look: "{{UI:ic_look}}" };
+  function svFx(ok, say, pic) {
+    const fx = $("svFx");
+    // ○× は 問題の カード(左/上)の まん中に 出す(数字ボタンに かぶらない ように)
+    const r = $("svStage").getBoundingClientRect();
+    if (r.width > 40) fx.style.inset = `${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px`;
+    fx.innerHTML = `<div class="mk ${ok ? "ok" : "ng"}"><img src="${SV_FX[pic || (ok ? "ok" : "ng")]}" alt="${ok ? "○" : "×"}"></div>${say ? `<div class="say">${say}</div>` : ""}`;
+    setTimeout(() => { if (fx.firstChild) fx.innerHTML = ""; }, 950);
+  }
+  function svNext(ok) {
+    SV.res[SV.i] = ok;
+    SV.busy = true;
+    setTimeout(() => {
+      SV.i++;
+      if (SV.i >= SV.qs.length) svEnd(); else showQ();
+    }, ok ? 1000 : 300);
+  }
+  function svCheck() {
+    const q = SV.qs[SV.i];
+    if (SV.busy) return;
+    if (!q?.keys) return q?.tg ? svCheckFig() : undefined;
+    const bs = [...$("svStage").querySelectorAll(".sv-slot, .sv-fslot")].sort((a, b2) => a.dataset.i - b2.dataset.i);
+    if (bs.some((b) => !svGet(b))) {
+      const e = bs.find((b) => !svGet(b));
+      svSelect(Number(e.dataset.i));
+      return;
+    }
+    const good = bs.map((b, j) => Number(svNorm(svGet(b))) === Number(q.keys[j]) && svNorm(svGet(b)) !== "");
+    if (good.every(Boolean)) {
+      svFx(true, SV.tries ? "できたね！" : ["せいかい！", "すごい！", "やったね！"][SV.i % 3]);
+      svNext(true);
+      return;
+    }
+    SV.tries++;
+    if (SV.tries < 2) {
+      svFx(false, "おしい！ もう1回");
+      bs.forEach((b, j) => { if (!good[j]) { b.classList.add("bad"); setTimeout(() => { svSet(b, ""); b.classList.remove("bad"); }, 450); } });
+      svSelect(good.indexOf(false));
+      return;
+    }
+    // 2回 まちがえたら、正しい 答えを 見せる
+    svFx(false, "こたえを みてみよう", "look");
+    bs.forEach((b, j) => { if (!good[j]) { svSet(b, q.keys[j]); b.classList.add("show"); } });
+    SV.res[SV.i] = false;
+    SV.busy = true;
+    $("svCtrl").innerHTML = '<button type="button" class="sv-go" id="svNextBtn">つぎへ<img class="ic" src="{{UI:ic_next}}" alt=""></button>';
+  }
+  // こたえを みる:問題の かわりに 答えの 入った 図を 出す(スクロール しない)
+  function svShowAns() {
+    const q = SV.qs[SV.i];
+    const st = $("svStage");
+    st.innerHTML = `<div class="sv-instr"><span class="sv-ans-tag">こたえ</span></div>${svSheet(q.html, true, q.word)}`;
+    // 答えの 図(○や 線が 入った 図)が あれば、問題の 図と 入れかえる
+    const f0 = st.querySelector(".sv-sheet .figure");
+    if (q.afig && f0) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = q.afig;
+      const nf = tmp.querySelector(".figure") || tmp.firstElementChild;
+      if (nf) (f0.closest(".fig-wrap") || f0).replaceWith(nf);
+    }
+    requestAnimationFrame(() => svFit(st));
+    $("svCtrl").innerHTML = '<div class="sv-help big">あっていたかな？</div><div class="sv-self"><button type="button" class="sv-sbtn ok" data-self="1">○ できた</button><button type="button" class="sv-sbtn ng" data-self="0">× ちがった</button></div>';
+  }
+  function svEnd() {
+    $("svBar").style.width = "100%";
+    const n = SV.qs.length, ok = SV.res.filter(Boolean).length, r = ok / n;
+    const end = $("svEnd");
+    $("svMain").hidden = true;
+    end.hidden = false;
+    const wrong = SV.qs.filter((_, i) => !SV.res[i]);
+    end.innerHTML = `<div class="sv-top"><div class="chara chara-${r >= 0.8 ? "banzai" : r >= 0.5 ? "maru" : "cheer"}" aria-hidden="true"></div>${r === 1 ? '<img class="sv-medal" src="{{UI:ic_medal}}" alt="ぜんぶ せいかいの メダル">' : ""}</div>
+      <h2>${r === 1 ? "ぜんぶ せいかい！" : r >= 0.8 ? "よく できました！" : r >= 0.5 ? "がんばったね！" : "つぎも がんばろう！"}</h2>
+      <div class="sv-score">${n}もん中 ${ok}もん せいかい</div>
+      <div class="sv-marks">${SV.res.map((x) => `<span class="${x ? "o" : "x"}">${x ? "○" : "×"}</span>`).join("")}</div>
+      <div class="sv-btns">${wrong.length ? '<button type="button" class="main" data-end="wrong">まちがえた もんだいを もう1回</button>' : ""}<button type="button"${wrong.length ? "" : ' class="main"'} data-end="again">ちがう もんだいで もう1回</button><button type="button" data-end="home">メニューへ もどる</button></div>`;
+    SV.wrong = wrong;
+  }
+  $("solve")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button, .sv-slot, .sv-fslot");
+    if (!b) return;
+    if (b.classList.contains("sv-slot") || b.classList.contains("sv-fslot")) return svSelect(Number(b.dataset.i));
+    if (b.dataset.k) return svType(b.dataset.k);
+    if (b.id === "svGo") return svCheck();
+    if (b.id === "svShow") return svShowAns();
+    if (b.id === "svNextBtn") { SV.busy = false; SV.i++; return SV.i >= SV.qs.length ? svEnd() : showQ(); }
+    if (b.dataset.self) { svFx(b.dataset.self === "1", b.dataset.self === "1" ? "やったね！" : ""); return svNext(b.dataset.self === "1"); }
+    if (b.dataset.end === "wrong") return startSolve(SV.wrong);
+    if (b.dataset.end === "again") return startSolve();
+    if (b.dataset.end === "home" || b.id === "svBack") return showView("home");
+  });
+  // パソコンの キーボードでも 入れられる
+  addEventListener("keydown", (e) => {
+    if (document.body.dataset.view !== "solve" || e.target.closest?.("input, textarea, select")) return;
+    if (/^[0-9.]$/.test(e.key)) svType(e.key);
+    else if (e.key === "Backspace") svType("del");
+    else if (e.key === "Enter") ($("svGo") || $("svNextBtn"))?.click();
+    else return;
+    e.preventDefault();
+  });
+  // タブレットの モードでは 画面を スクロール させない(ひっぱっても うごかない)
+  document.addEventListener("touchmove", (e) => { if (document.body.dataset.view === "solve") e.preventDefault(); }, { passive: false });
+  addEventListener("resize", () => { if (document.body.dataset.view === "solve") svFit($("svStage")); });
   function openPrint(unitId, kind, sub = 0, opts = null, count = null) {
     el.grade.value = String(homeGrade);
     refreshUnits();
@@ -41332,6 +42625,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     el.kind.value = kind;
     refreshCounts();
     // 「あたらしく なったこと」から:その設定(ほじょの数字 など)を えらんだ じょうたいで ひらく
+    if (opts) for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (opts[c2.dataset.opt] != null) optChecksSet(c2, opts[c2.dataset.opt]);
+    if (opts) for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (opts[i2.dataset.opt] != null) i2.value = opts[i2.dataset.opt] === "auto" ? "" : String(opts[i2.dataset.opt]);
     if (opts) for (const s2 of $("optWrap").querySelectorAll("select")) {
       const v = opts[s2.dataset.opt];
       if (v == null || ![...s2.options].some((o) => o.value === String(v))) continue;
@@ -41343,7 +42638,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     }
     if (count != null && !el.count.disabled && [...el.count.options].some((o) => o.value === String(count))) el.count.value = String(count);
     el.level.value = homeLevel;
-    el.seed.value = randomSeed();
+    curSeed = 1;
+    el.seed.value = "1";
     showView("print");
     render();
     favSync();
@@ -41361,7 +42657,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var favSave = (a) => store.set("favs", JSON.stringify(a.slice(0, FAV_MAX)));
   var favKey = (f) => [f.g, f.unit, f.sub || 0, f.kind, f.level].join("|");
-  var favCurrent = () => ({ g: Number(el.grade.value), unit: el.unit.value, sub: el.subWrap.hidden ? 0 : Number(el.subunit.value) || 0, kind: el.kind.value, level: el.level.value, count: el.count.value, opts: currentOpts() });
+  var favCurrent = () => ({ g: Number(el.grade.value), unit: el.unit.value, sub: el.subWrap.hidden ? 0 : Number(el.subunit.value) || 0, kind: el.kind.value, level: el.level.value, count: countBase(), opts: currentOpts() });
   function favSync() {
     const b = $("btnFav");
     if (!b) return;
@@ -41395,7 +42691,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   // ===== おしらせ(アップデートの しょうかい) =====
   // NOTICE.until を すぎたら 出さない。「とじる」は この タブの あいだ だけ、「今後 表示しない」は ずっと 出さない
-  var NOTICE = { id: "fav-2611", until: "2026-12-09T23:59:59+09:00" };
+  var NOTICE = { id: "hw-2612", until: "2026-12-22T23:59:59+09:00" };
   var ntIdx = 0, ntTimer = 0;
   function ntGo(i, user) {
     const d = $("noticeDlg"), n = d.querySelectorAll(".nt-track figure").length;
@@ -41452,12 +42748,270 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (LEVELS[f.level]) homeLevel = f.level;
     openPrint(f.unit, f.kind, f.sub || 0, f.opts || null, f.count);
   }
+  /* ===== まとめて宿題(国語プリントと おなじ) =====
+     右はしの「まとめて宿題」→ 題と まい数を きめる → いつもの ように プリントを 出して「＋ この プリントを 入れる」
+     → 「一覧・印刷」で ならびを かえて、まとめて 画面に 出す(印刷)・PDF。
+     入れた プリントは 設定と シード(番号)を この 端末に ほぞん して おき、出す ときに 作りなおす(同じ 問題に なる)。
+     どの ページも 上の 題が「(題)」、星の 中が 1,2,3… の 通し番号(答えの ページは「答」)に なる。 */
+  var HW_MAX = 60;
+  function hwLoad() {
+    try {
+      const o = JSON.parse(store.get("hw") || "null");
+      if (o && Array.isArray(o.items) && o.n > 0) return o;
+    } catch (e) {}
+    return null;
+  }
+  var hw = hwLoad();
+  var hwSave = () => store.set("hw", hw ? JSON.stringify(hw) : "");
+  var hwMsgTimer = 0;
+  function hwMsg(t2, cls) {
+    const m = $("hw-bar-msg");
+    m.textContent = t2 || "";
+    m.className = "hw-bar-msg" + (cls ? " " + cls : "");
+    clearTimeout(hwMsgTimer);
+    if (t2 && cls === "ok") hwMsgTimer = setTimeout(() => { hwMsg(""); hwRender(); }, 4000);
+  }
+  // 右下の キャラ:ふだんは かかえる、入れた ときは 入れる、そろったら バンザイ
+  function hwChara(kind, pop) {
+    const c = $("hw-bar-chara"), cls = "chara-hw" + kind;
+    if (!c.classList.contains(cls)) {
+      c.classList.remove("chara-hwhold", "chara-hwput", "chara-hwdone");
+      c.classList.add(cls);
+    }
+    if (pop) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
+  }
+  var hwOnSheet = () => document.body.dataset.view === "print" && !!el.preview.querySelector("article.sheet") && !el.preview.dataset.hw;
+  function hwRender() {
+    document.body.dataset.hw = hw ? "1" : "";
+    $("hw-bar").hidden = !hw;
+    $("hw-tab-n").textContent = hw ? `${hw.items.length}/${hw.n}` : "";
+    if (!hw) return;
+    const k = hw.items.length, full = k >= hw.n, onSheet = hwOnSheet();
+    $("hw-bar-title").textContent = hw.title || "宿題";
+    $("hw-bar-count").textContent = `${k} / ${hw.n} まい`;
+    $("hw-meter").style.width = `${Math.min(100, (k / hw.n) * 100)}%`;
+    const m = $("hw-bar-msg");
+    if (full) hwChara("done");
+    else if (!m.classList.contains("ok")) hwChara("hold");
+    const add = $("hw-add");
+    add.disabled = full || !onSheet;
+    add.textContent = full ? "そろいました" : "＋ この プリントを 入れる";
+    if (!(m.classList.contains("ok") || m.classList.contains("ng")) || !m.textContent) {
+      hwMsg(full ? "「一覧・印刷」から まとめて 印刷・PDF に できます。"
+        : onSheet ? "この プリントで よければ「入れる」。ちがう 問題に したい ときは「作り直し」。"
+        : "メニューから プリントを えらんで 出すと、入れられます。");
+    }
+  }
+  function hwStartOpen() {
+    $("hw-title").value = (hw && hw.title) || "冬休みの 宿題";
+    $("hw-n").value = String((hw && hw.n) || 10);
+    $("hw-start").showModal();
+  }
+  // いまの プリントの 設定(番号・答えの 出し方 なども)
+  var hwSnap = () => ({ f: formSnap(), from: el.from.value, seed: curSeed, ansStyle: el.ansStyle.value, trace: el.trace.checked, hints: el.hints.checked,
+    furigana: el.furigana.checked, excl: el.excludeCurrent.checked, autoFit: el.autoFit.checked });
+  function hwApply(it) {
+    formRestore(it.f);
+    if (it.from != null && !el.fromWrap.hidden) { el.from.value = it.from; refreshCounts(); if ([...el.count.options].some((o) => o.value === it.f.c)) el.count.value = it.f.c; }
+    curSeed = Math.max(1, Math.min(999999, Number(it.seed) || 1));
+    el.seed.value = String(curSeed);
+    el.ansStyle.value = it.ansStyle;
+    el.trace.checked = !!it.trace; el.hints.checked = !!it.hints; el.furigana.checked = !!it.furigana; el.excludeCurrent.checked = !!it.excl;
+    if (it.autoFit != null) el.autoFit.checked = !!it.autoFit;
+  }
+  function hwName(it) {
+    const g3 = Number(it.f.g), u2 = GRADES[g3]?.units.find((x) => x.id === it.f.u), sub = Number(it.f.s) || 0, tp = sub && u2 ? u2.topics?.[sub - 1] : null;
+    return { tag: isStage(g3) ? gradeName(g3).replace(/段階$/, "") : gradeName(g3), g: g3,
+      name: `${u2 ? u2.name : it.f.u}${tp ? ` › ${rubyBase(tp.label)}` : ""}`, sub: `${KIND_SHORT[it.f.k] || ""} ${LEVELS[it.f.l]?.label || ""}` };
+  }
+  function hwAdd() {
+    if (!hw || !hwOnSheet()) return;
+    if (hw.items.length >= hw.n) { hwMsg(`もう ${hw.n}まい そろって います。まい数は「一覧・印刷」で ふやせます。`, "ng"); return; }
+    const it = hwSnap(), key = JSON.stringify(it);
+    if (hw.items.some((x) => JSON.stringify(x) === key)) { hwMsg("この プリントは もう 入って います。「作り直し」で 問題を かえると 入れられます。", "ng"); return; }
+    hw.items.push(it);
+    hwSave();
+    const k = hw.items.length;
+    hwRender();
+    hwMsg(k >= hw.n ? `${k}まいめに 入れました。${hw.n}まい そろいました！` : `${k}まいめに 入れました。あと ${hw.n - k}まい。`, "ok");
+    hwChara(k >= hw.n ? "done" : "put", true);
+    if (k >= hw.n) setTimeout(hwListOpen, 500);
+  }
+  function hwListRender() {
+    const lc = $("hw-list-chara");
+    lc.classList.toggle("chara-hwdone", hw.items.length >= hw.n);
+    lc.classList.toggle("chara-hwhold", hw.items.length < hw.n);
+    $("hw-title2").value = hw.title;
+    $("hw-n2").value = String(hw.n);
+    $("hw-n2").min = String(Math.max(1, hw.items.length));
+    const rows = hw.items.map((it, i) => {
+      const nm = hwName(it);
+      return `<li><span class="hw-no">${i + 1}</span><span class="nw-tag g${nm.g}">${esc2(nm.tag)}</span>` +
+        `<button type="button" class="hw-name" data-hv="${i}" title="この プリントを 見る">${esc2(nm.name)}<small>${esc2(nm.sub)} ・ No.${esc2(it.seed)}</small></button>` +
+        `<button type="button" class="hw-mv" data-hu="${i}" aria-label="上へ" ${i ? "" : "disabled"}>▲</button>` +
+        `<button type="button" class="hw-mv" data-hd="${i}" aria-label="下へ" ${i < hw.items.length - 1 ? "" : "disabled"}>▼</button>` +
+        `<button type="button" class="hw-mv hw-x" data-hx="${i}" aria-label="はずす">×</button></li>`;
+    });
+    const rest = hw.n - hw.items.length;
+    if (rest > 0) rows.push(`<li class="empty">あと ${rest}まい えらべます</li>`);
+    $("hw-items").innerHTML = rows.join("");
+    $("hw-show").disabled = $("hw-pdf").disabled = !hw.items.length;
+  }
+  function hwListOpen() {
+    if (!hw) { hwStartOpen(); return; }
+    hwListRender();
+    $("hw-state").textContent = hw.items.length < hw.n ? `まだ ${hw.n - hw.items.length}まい 足りませんが、入って いる ぶんだけ でも 出せます。` : "";
+    $("hw-stop").textContent = "まとめて宿題を やめる";
+    $("hw-stop").dataset.sure = "";
+    if (!$("hw-list").open) $("hw-list").showModal();
+  }
+  // 1まいずつ 作りなおして、ページを あつめる(いまの 画面の 設定は あとで もどす)
+  function hwPages(withAns) {
+    const probs = [], anss = [], keep = hwSnap(), keepAns = el.withAnswers.checked;
+    let no = 0;
+    try {
+      el.withAnswers.checked = !!withAns;
+      hw.items.forEach((it) => {
+        hwApply(it);
+        render();
+        const arts = [...el.preview.querySelectorAll("article.sheet")];
+        for (const a of arts) {
+          a.remove();
+          a.dataset.hwp = "1";
+          // 見出し:大きい 字は 宿題の 題、小さい 字に 単元の 名前。星の 中は 通し番号
+          const h1 = a.querySelector(".hd-card h1"), sub = a.querySelector(".hd-sub");
+          if (h1 && hw.title) {
+            const unitName = h1.innerHTML;
+            h1.textContent = hw.title;
+            h1.className = [...hw.title].length > 16 ? "xlong" : [...hw.title].length > 11 ? "long" : "";
+            if (sub) sub.insertAdjacentHTML("afterbegin", `<span class="hw-unit">${unitName}</span>`);
+          }
+          if (a.classList.contains("answers")) anss.push(a);
+          else { setSheetNo(a, ++no); probs.push(a); }
+        }
+      });
+    } finally {
+      hwApply(keep);
+      el.withAnswers.checked = keepAns;
+    }
+    for (const a of anss) setSheetNo(a, null);
+    return probs.concat(anss);
+  }
+  function hwShow() {
+    const ps = hwPages($("hw-ans").checked);
+    showView("print");
+    el.preview.innerHTML = "";
+    for (const a of ps) el.preview.appendChild(a);
+    el.preview.dataset.hw = "1";
+    fitPreview();
+    buildPager();
+    el.print.disabled = false;
+    document.title = hw.title || "宿題";
+    window.scrollTo(0, 0);
+    const n = ps.filter((a) => !a.classList.contains("answers")).length;
+    el.msg.textContent = `宿題「${hw.title || "宿題"}」を 出しました(問題 ${n}ページ${ps.length > n ? `＋答え ${ps.length - n}ページ` : ""})。「印刷」で まとめて 印刷 できます。`;
+    hwRender();
+  }
+  var hwFile = () => (hw.title || "宿題").replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "") || "宿題";
+  async function hwPdf() {
+    const st = $("hw-state");
+    const btns = ["hw-show", "hw-pdf", "hw-stop"].map((id) => $(id));
+    btns.forEach((b) => b.disabled = true);
+    const stage = document.createElement("div");
+    stage.className = "preview batch-stage";
+    try {
+      st.textContent = "道具を よみこんでいます…";
+      loadLibs();
+      await sleep(30);
+      st.textContent = "プリントを 作っています…";
+      await sleep(30);
+      hwShow();
+      const ps = [...el.preview.querySelectorAll("article.sheet")];
+      document.body.appendChild(stage);
+      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+      for (const [i, a] of ps.entries()) {
+        st.textContent = `PDFに しています ${i + 1} / ${ps.length}`;
+        stage.innerHTML = "";
+        const c2 = a.cloneNode(true);
+        stage.appendChild(c2);
+        const canvas = await pageCanvas(c2);
+        const land = a.classList.contains("land");
+        pdfPage(pdf, i + 1, land);
+        pdf.addImage(canvas, "JPEG", 0, 0, land ? 297 : 210, land ? 210 : 297, void 0, "FAST");
+        canvas.width = canvas.height = 0;
+        await sleep(0);
+      }
+      downloadBlob(pdf.output("blob"), `${hwFile()}.pdf`);
+      st.textContent = `PDFが できました(${ps.length}ページ)。`;
+    } catch (err) {
+      st.textContent = "うまく いきませんでした: " + err.message;
+      console.error(err);
+    } finally {
+      stage.remove();
+      btns.forEach((b) => b.disabled = false);
+      hwListRender();
+    }
+  }
+  (() => {
+    $("hw-tab").addEventListener("click", () => (hw ? hwListOpen() : hwStartOpen()));
+    $("hw-start-close").addEventListener("click", () => $("hw-start").close());
+    $("hw-go").addEventListener("click", () => {
+      const n = Math.max(1, Math.min(HW_MAX, Math.round(Number($("hw-n").value) || 10)));
+      hw = { title: $("hw-title").value.trim(), n, items: (hw && hw.items) || [] };
+      hwSave();
+      $("hw-start").close();
+      hwMsg("");
+      hwRender();
+    });
+    $("hw-add").addEventListener("click", hwAdd);
+    $("hw-open").addEventListener("click", hwListOpen);
+    $("hw-list-close").addEventListener("click", () => $("hw-list").close());
+    $("hw-title2").addEventListener("change", () => { hw.title = $("hw-title2").value.trim(); hwSave(); hwRender(); });
+    $("hw-n2").addEventListener("change", () => {
+      const v = Math.round(Number($("hw-n2").value) || hw.n);
+      if (v < hw.items.length) $("hw-state").textContent = `いま ${hw.items.length}まい 入って いるので、それより 少なく するには 先に はずして ください。`;
+      hw.n = Math.max(hw.items.length, 1, Math.min(HW_MAX, v));
+      hwSave(); hwListRender(); hwRender();
+    });
+    $("hw-items").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const a = hw.items, d = b.dataset;
+      if (d.hu) { const i = +d.hu; [a[i - 1], a[i]] = [a[i], a[i - 1]]; }
+      else if (d.hd) { const i = +d.hd; [a[i + 1], a[i]] = [a[i], a[i + 1]]; }
+      else if (d.hx) a.splice(+d.hx, 1);
+      else if (d.hv) {
+        // その プリントを ふつうに 出す
+        const it = a[+d.hv];
+        $("hw-list").close();
+        goFav({ g: Number(it.f.g), unit: it.f.u, sub: Number(it.f.s) || 0, kind: it.f.k, level: it.f.l, count: it.f.c, opts: it.f.o });
+        hwApply(it);
+        render();
+        hwRender();
+        return;
+      }
+      hwSave(); hwListRender(); hwRender();
+    });
+    $("hw-show").addEventListener("click", () => { $("hw-list").close(); hwShow(); });
+    $("hw-pdf").addEventListener("click", hwPdf);
+    $("hw-stop").addEventListener("click", () => {
+      const b = $("hw-stop");
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "もう一度 おすと 消えます"; return; }
+      hw = null; hwSave();
+      $("hw-list").close();
+      hwMsg(""); hwRender();
+    });
+    // 画面(メニュー / プリント)が かわったら「入れる」を つかえるか かえる。ふつうの プリントを 作りなおしたら 宿題の しるしを けす
+    new MutationObserver(() => hwRender()).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-mode"] });
+    new MutationObserver(() => { if (el.preview.dataset.hw && !el.preview.querySelector("article[data-hwp]")) delete el.preview.dataset.hw; hwRender(); }).observe(el.preview, { childList: true });
+    hwRender();
+  })();
   // ===== 見本のポップアップ:「計算ドリル」や小単元の ボタンに カーソルを おくと、そのプリントの 1ページめを 小さく見せる =====
   var hovCache = new Map(), hovTimer = 0, hovBtn = null, hovPop = null, hovBox = null;
   var HOV_K = 0.4;
   // プリント画面の 設定を いったん おぼえて、見本を 作ったあとに もどす
   function formSnap() {
-    return { g: el.grade.value, u: el.unit.value, s: el.subunit.value, k: el.kind.value, c: el.count.value, l: el.level.value, o: currentOpts() };
+    return { g: el.grade.value, u: el.unit.value, s: el.subunit.value, k: el.kind.value, c: countBase(), l: el.level.value, o: currentOpts() };
   }
   function formRestore(f) {
     try {
@@ -41474,6 +43028,8 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       if ([...el.count.options].some((o) => o.value === f.c)) el.count.value = f.c;
       el.level.value = f.l;
       for (const s2 of $("optWrap").querySelectorAll("select")) if (f.o && f.o[s2.dataset.opt] != null) s2.value = String(f.o[s2.dataset.opt]);
+      for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (f.o && f.o[c2.dataset.opt] != null) optChecksSet(c2, f.o[c2.dataset.opt]);
+      for (const i2 of $("optWrap").querySelectorAll(".opt-search input, .opt-text textarea")) if (f.o && f.o[i2.dataset.opt] != null) i2.value = f.o[i2.dataset.opt] === "auto" ? "" : String(f.o[i2.dataset.opt]);
     } catch (e) {
     }
   }
@@ -41665,6 +43221,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       mascot(...LEVEL_SAY[homeLevel]);
     } else if (b.dataset.unit) {
       if (b.dataset.g) homeGrade = Number(b.dataset.g); // さがした結果から(ほかの学年の単元)
+      if (appMode === "tablet") {
+        mascot("maru", "OK！<br>がめんで とこう");
+        openSolve(b.dataset.unit, b.dataset.kind, Number(b.dataset.sub) || 0);
+        return;
+      }
       mascot("maru", "OK！<br>プリントを 作るよ");
       openPrint(b.dataset.unit, b.dataset.kind, Number(b.dataset.sub) || 0);
     }
@@ -41699,6 +43260,9 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     if (!el.subWrap.hidden && el.subunit.value !== "0") parts.push(opt(el.subunit).replace(/^\d+\s*/, ""));
     parts.push(opt(el.kind), opt(el.level));
     for (const s2 of $("optWrap").querySelectorAll("select")) if (s2.value !== "auto") parts.push(opt(s2));
+    for (const t2 of $("optWrap").querySelectorAll(".opt-text textarea")) if (t2.value.trim()) parts.push("自分で入れた駅");
+    for (const i2 of $("optWrap").querySelectorAll(".opt-search input")) if (i2.value.trim()) parts.push(`${i2.closest("label")?.firstChild?.textContent || ""} ${i2.value.trim()}`);
+    for (const c2 of $("optWrap").querySelectorAll(".opt-checks")) if (optChecksGet(c2) !== "auto") parts.push([...c2.querySelectorAll("input:checked")].map((i) => i.parentElement.textContent.trim()).join("・"));
     if (!el.count.disabled) parts.push(opt(el.count));
     $("sumText").textContent = parts.filter(Boolean).join(" ・ ");
     $("miniSum").textContent = $("sumText").textContent;
@@ -41734,18 +43298,22 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   $("btnHome").addEventListener("click", () => {
     location.hash = "menu";
   });
-  window.addEventListener("hashchange", () => showView(location.hash === "#print" ? "print" : "home"));
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#solve" && document.body.dataset.view === "solve") return;
+    showView(location.hash === "#print" ? "print" : "home");
+  });
   renderHome();
   if (q.get("unit")) {
     // 先に画面を出してから作る(かくれたままだと、ページ分けの大きさがはかれない)
     showView("print");
     render();
   } else {
-    if (location.hash === "#print") {
+    if (location.hash === "#print" || location.hash === "#solve") {
       try { history.replaceState(null, "", location.pathname + location.search); } catch {}
     }
     showView("home");
   }
+  setMode(appMode);
 })();
 
 </script>

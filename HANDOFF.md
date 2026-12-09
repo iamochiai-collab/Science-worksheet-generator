@@ -29,6 +29,14 @@
 - 読みのまちがい(例:日かげ、金星)は `tools/rika/yomi.txt` に `ことば=かきかた` で足す。`tools/rika/yomi-report.txt` に自動でつけた読みの一覧が出る
 - template.html の理科用の変更は `tools/rika/patch_template.py` にまとめてある(算数の template を新しくしたときにもう一度あてる)
 
+- 算数・国語の アップデートを 入れた(2026-12-10):算数の template(前に 入れた `9b36253`)を base、算数の さいしん を theirs、理科の template を ours に して `git merge-file` → ぶつかった 7か所を 手で(理科の 名前・{{VERSION}}・教科書の順・item-pic)
+  - 入った もの:まとめて宿題(つまみ・バー・一覧・PDF、スマホは「まと宿」)、プリント番号(右下の「番号」で どの 端末でも 同じ プリント)、タブレットで とく、図の 大きさを ページごとに そろえる、ボタンの 絵(assets/ui/ic_*)、答えの 四角を 大きく(ようじ〜2年・特別支援)、リクエストボタン(REQUEST_URL に フォームの URL を 入れると 出る)、オフライン(assets/pwa の sw.js・manifest。キャッシュの 名前は rika-)
+  - 版は ビルドで 自動(「第N版(日づけ)」。git の 日と CHANGES の 日の 数)
+  - キャラの ポーズ hello・hwhold・hwput・hwdone は 理科の キャラに ないので、build.py の CHARA_ALT で 近い ポーズに している(フラスコの子の 新しい ポーズが できたら assets/chara に 入れる)
+  - おしらせ(まとめて宿題、12/22 まで)の 見本は `node tools/rika/hwslides.js 出力先` で とった 理科の 画面(assets/ui/how_hw1〜3.webp)
+  - 「絵で答える」の ○・点・線は 図の 部品(raw でない)に した → タブレットで とく でも ○を つける・線で むすぶ が できる
+  - テスト:算数の answers.js・batchsame.js・figsize.js・seed.js・tablet.js も 入れた(seed.js の「ちがう番号で おなじ」は 図の プリントでは 出ても よい)
+- 観察カード・実験レポート(2026-12-10、`content/rcard.js`):種類「観察カード」(kind: record)。A4 よこ(問題に land: true → sheet.land → article.sheet.land。印刷は @page land、PDF も ページごとに たて・よこ。`tools/rika/patch_land.py`)。左に スケッチ(空の 図・結果の 表)、右に 書く らん。単元ごとに べつの 部品(特別支援の 段階で 2つの 単元が いっしょに なっても ぶつからない)
 - 絵で答える(2026-11-28、`content/ryoji.js`):1・2年の生活科の単元に、種類「絵で答える」(kind: yoji)の小単元を足した。算数・国語の ようじ と同じで、字を書かずに 絵に ○・線で むすぶ・□に数字。答えのページは赤で書きこむ(answer.figure)。★1・★2 は 同じ小単元が2問以上のとき 1問目を「れい」(うすい灰色)に
   - 5つの形:えらんで○(pickGen)・なかまに ぜんぶ○(groupGen)・ひとつだけ ちがう(oddGen)・せんで むすぶ(matchGen。名前 / いる ところ)・そだつ じゅんばん(orderGen)。絵のなかまは ryoji.js の `def(...)`
   - 絵は小さめに作り、ページがあくと テンプレートが 1.5ばいまで 大きくする(growFigures)。3問で だいたい1まい

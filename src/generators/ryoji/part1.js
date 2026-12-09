@@ -6,14 +6,15 @@
 // 単元のおわり(まとめ のあと)に、種類「絵で答える」(kind: yoji)の小単元として足す
 var ryoji = (() => {
   const { img, LET, addTopic } = RK;
-  const W = 172, RED = "#d7263d", GRAY = "#bdbdbd";
+  const W = 172, RED = "#d7263d", GRAY = "#c2c2c2";
   const out = [];
   const add = (g) => (out.push(g), g);
   const raw = (svg) => ({ t: "raw", svg });
   const txt = (x, y, s, size, o = {}) => ({ t: "text", x, y, s: String(s), size, ...o });
   const panel = (x, y, w, h) => raw(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ry="3" fill="#fff" stroke="#9aa" stroke-width="0.45"/>`);
-  const ring = (cx, cy, r, c) => raw(`<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r.toFixed(2)}" fill="none" stroke="${c}" stroke-width="1.2"/>`);
-  const dot = (x, y) => raw(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.6" fill="#000"/>`);
+  // ○・点・線は 図の 部品(raw ではない)にする:「タブレットで とく」が 答えの ○や 線を 読みとれる ように(算数の ようじ と 同じ)
+  const ring = (cx, cy, r, color) => ({ t: "circle", cx, cy, r, w: 1.1, color, lead: true });
+  const dot = (x, y) => ({ t: "dot", x, y, r: 1.6 });
   const pickN = (rng, a, n) => rng.shuffle(a.slice()).slice(0, n);
 
   // ===== 絵のなかま(名前は ひらがな・カタカナ) =====
@@ -161,7 +162,7 @@ var ryoji = (() => {
           items.push(dot(x + 2, y + S / 2));
           R.push([x + 2, y + S / 2]);
         });
-        return made(p, ctx, { key: `mt:${left.join(",")}:${right.map((r) => r[1]).join(",")}`, softKey: left.join(","), text, h: n * RH, items, ans: (col) => left.map((_, i) => raw(`<line x1="${L[i][0]}" y1="${L[i][1]}" x2="${R[keyOf(i)][0]}" y2="${R[keyOf(i)][1]}" stroke="${col}" stroke-width="1.1" stroke-linecap="round"/>`)) });
+        return made(p, ctx, { key: `mt:${left.join(",")}:${right.map((r) => r[1]).join(",")}`, softKey: left.join(","), text, h: n * RH, items, ans: (col) => left.map((_, i) => ({ t: "line", x1: L[i][0], y1: L[i][1], x2: R[keyOf(i)][0], y2: R[keyOf(i)][1], w: 1, color: col, lead: true, cap: "round", from: i, to: keyOf(i) })) });
       }
     });
   }

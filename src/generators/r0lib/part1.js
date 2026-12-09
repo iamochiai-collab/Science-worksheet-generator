@@ -578,7 +578,7 @@ H₂O,CO₂,O₂,H₂,N₂,NH₃,NaCl,CuO
 
   // ===== 学年のデータ =====
   // units: [id, 単元名, 分野, [topic, …]]   topic: [小単元名, 部品, 種類("w"|"f"|"d"), {weight}]
-  const KIND = { w: ["word", "test", "practice"], f: ["figure", "test", "practice"], d: ["drill", "test", "practice"], y: ["yoji"] };
+  const KIND = { w: ["word", "test", "practice"], f: ["figure", "test", "practice"], d: ["drill", "test", "practice"], y: ["yoji"], r: ["record"] };
   // テストの組み立て:100点になるように [問題数, 1問の点]。has は "w"・"f"・"d" の集まり
   function planOf(has) {
     const d = has.has("d"), w = has.has("w"), f = has.has("f");
@@ -586,7 +586,7 @@ H₂O,CO₂,O₂,H₂,N₂,NH₃,NaCl,CuO
   }
   // あとから単元に小単元をくわえる(図の問題など)。テストの組み立ても作りなおす
   function addTopic(unit, label, generator, k) {
-    const kindOf = (t) => (t.kinds[0] === "word" ? "w" : t.kinds[0] === "figure" ? "f" : t.kinds[0] === "yoji" ? "y" : "d");
+    const kindOf = (t) => (t.kinds[0] === "word" ? "w" : t.kinds[0] === "figure" ? "f" : t.kinds[0] === "yoji" ? "y" : t.kinds[0] === "record" ? "r" : "d");
     const before = new Set(unit.topics.map(kindOf));
     unit.topics.push({ label: noRuby(label), ...(noRuby(label) !== label ? { rubyLabel: label } : {}), generator, kinds: KIND[k] });
     if (k !== "f" || before.has("f")) return;

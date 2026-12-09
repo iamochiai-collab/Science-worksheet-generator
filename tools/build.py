@@ -10,7 +10,7 @@ src/template.html に、次のものを入れて 1 ファイルにする。
   - assets/icon/*.png             サイトのアイコン({{ICON:名前}} の場所に data URI で入る)
   - vendor/*.js                   PDF・JPG・zip 用の道具({{VENDOR:ファイル名}} の場所に入る)
 """
-import base64, json, re, pathlib
+import base64, json, os, re, pathlib, subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
 s = (root / 'src' / 'template.html').read_text(encoding='utf-8')
@@ -23,6 +23,18 @@ for d in groups:
     src = ''.join(f.read_text(encoding='utf-8') for f in sorted(d.glob('*.js')))
     code += f'\n  // add/{d.name}\n' + ''.join('  ' + l if l.strip() else l for l in src.splitlines(True))
     names.append(d.name)
+# --- 版(ばん):「第N版(日づけ)」。N は 更新した 日の 数(git の 日づけ と「あたらしく なったこと」の 日づけ)。日づけは いちばん 新しい 日(算数プリントと 同じ) ---
+days = set()
+try:
+    out = subprocess.run(['git', 'log', '--format=%cd', '--date=format-local:%Y-%m-%d'], cwd=root, capture_output=True, text=True, env={**os.environ, 'TZ': 'Asia/Tokyo'}).stdout
+    days |= {l.strip() for l in out.splitlines() if l.strip()}
+except Exception:
+    pass
+for y, m, d in re.findall(r'\{ d: "(\d\d)/(\d\d)/(\d\d)"', s):
+    days.add(f'20{y}-{m}-{d}')
+version = f'第{len(days)}版({max(days)})' if days else ''
+s = s.replace('{{VERSION}}', version)
+
 marker = '  var list = [\n'
 assert s.count(marker) == 1
 s = s.replace(marker, code + '\n' + marker)
@@ -54,8 +66,13 @@ for d in groups:
         s = s[:a] + 'topics: [\n' + body + '\n' + ind + ']' + s[i + 1:]
 
 # --- キャラクター画像と道具 ---
+# 理科の キャラ(フラスコの子)に ない ポーズは、近い ポーズで かわりに する
+CHARA_ALT = {'hello': 'guide', 'hwhold': 'cheer', 'hwput': 'idea', 'hwdone': 'banzai'}
 def chara(m):
-    data = (root / 'assets' / 'chara' / f'{m.group(1)}.webp').read_bytes()
+    f = root / 'assets' / 'chara' / f'{m.group(1)}.webp'
+    if not f.exists():
+        f = root / 'assets' / 'chara' / f'{CHARA_ALT[m.group(1)]}.webp'
+    data = f.read_bytes()
     return 'data:image/webp;base64,' + base64.b64encode(data).decode()
 s = re.sub(r'\{\{CHARA:(\w+)\}\}', chara, s)
 # サイトのアイコン({{ICON:名前}} に assets/icon/名前.png)
@@ -85,10 +102,15 @@ import shutil
 shutil.copyfile(root / 'assets' / 'icon' / 'icon180.png', root / 'docs' / 'apple-touch-icon.png')
 shutil.copyfile(root / 'assets' / 'icon' / 'icon32.png', root / 'docs' / 'favicon.png')
 shutil.copyfile(root / 'assets' / 'icon' / 'ogp.jpg', root / 'docs' / 'ogp.jpg')
+# オフラインでも ひらける しかけ(サービスワーカー・マニフェスト)と ホーム画面の アイコン(算数プリントと 同じ)
+shutil.copyfile(root / 'assets' / 'icon' / 'icon192.png', root / 'docs' / 'icon-192.png')
+shutil.copyfile(root / 'assets' / 'icon' / 'icon512.png', root / 'docs' / 'icon-512.png')
+shutil.copyfile(root / 'assets' / 'pwa' / 'sw.js', root / 'docs' / 'sw.js')
+shutil.copyfile(root / 'assets' / 'pwa' / 'manifest.webmanifest', root / 'docs' / 'manifest.webmanifest')
 (root / 'docs' / 'index.html').write_text(s, encoding='utf-8')
 hook = '  window.__T = { generators, GRADES, buildSheet, makeRng, topicParams, getGenerator, kanji_default, renderText, makeKanjiPolicy, sheetHtml, paginate, ansify, HINTS, topicRuby, topicKinds, filledSheet, pageFill };\n})();\n\n</script>'
 end = '})();\n\n</script>'
 assert s.count(end) == 1
 (root / 'build').mkdir(exist_ok=True)
 (root / 'build' / 'test.html').write_text(s.replace(end, hook), encoding='utf-8')
-print(f'built docs/index.html ({len(s.encode()) / 1e6:.2f} MB) with', ', '.join(names))
+print(f'{version} built docs/index.html ({len(s.encode()) / 1e6:.2f} MB) with', ', '.join(names))
