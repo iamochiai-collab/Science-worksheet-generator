@@ -47997,10 +47997,16 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     render();
     if (r.msg) el.msg.textContent = r.msg;
   });
-  // ?no=番号 で ひらくと、その プリントを 出す
   // ?no=番号 で ひらくと、その プリントを 出す。&ans=1(答えの QRコード)なら 答えの ページだけ
+  // ページ分けは 見えて いる ときに はかるので、作った あとで 問題の ページを かくす(QRコードの 場所も もとの プリントと おなじに)
   if (q.get("no")) setTimeout(() => {
-    if (q.get("ans") === "1") {
+    const ansOnly = q.get("ans") === "1";
+    if (ansOnly) { el.withAnswers.checked = true; el.ansQr.checked = true; }
+    el.seed.value = q.get("no");
+    el.seed.dispatchEvent(new Event("change"));
+    // 番号に「答えなし」が 入って いても、答えの ページを 作る
+    if (ansOnly && !el.withAnswers.checked) { el.withAnswers.checked = true; render(); }
+    if (ansOnly) {
       document.body.dataset.ansOnly = "1";
       const bar = document.createElement("div");
       bar.className = "ans-only-bar";
@@ -48008,9 +48014,6 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       bar.querySelector(".aob-print").addEventListener("click", () => { try { window.print(); } catch {} });
       el.preview.before(bar);
     }
-    el.seed.value = q.get("no");
-    el.seed.dispatchEvent(new Event("change"));
-    if (q.get("ans") === "1" && !el.withAnswers.checked) { el.withAnswers.checked = true; render(); }
   }, 0);
   // ===== メニュー画面 =====
   var store = {
