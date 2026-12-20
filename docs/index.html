@@ -865,7 +865,6 @@ table.data.dense th, table.data.dense td { padding: 3pt 4pt; min-width: 26pt; }
 .sheet-footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 8pt; color: #666; margin-top: 4pt; line-height: 1.2; }
 /* 答えの QRコード(右下、番号の 左。算数プリントと 同じ) */
 .sheet.has-qr .sheet-footer { min-height: 13mm; }
-.sheet-footer .ft-sub { color: #888; letter-spacing: 0.5pt; margin-right: 3mm; }
 .sheet-footer .ft-qr { display: flex; align-items: flex-end; gap: 1mm; margin-left: auto; margin-right: 3mm; }
 .sheet-footer .ft-qr svg { display: block; width: 13mm; height: 13mm; }
 /* 答えだけ(QRコードから):問題の ページと 作る 画面は 出さない */
@@ -40528,8 +40527,6 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       land: sections.some((s) => s.problems.some((p) => p.land)),
       sections,
       totalPoints: kind === "test" ? total : null,
-      // プリントの 下に 書く 学年と 教科(特別支援の 段階には 書かない)
-      subLabel: gradeData.stage ? "" : String(gradeData.note || "").replace(/\{([^{}|]+)\|[^{}]*\}/g, "$1"),
       problemCount: sections.reduce((a, s) => a + s.problems.length, 0)
     };
   }
@@ -42126,7 +42123,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       const p = s.problems[0];
       return `<div class="ans-block" data-sec="${s.no}"><span class="block-no">${s.no}</span><div class="ans-items"><span class="ans-item">${ans(p.answer.display)}${ansFig(p)}</span></div></div>`;
     }).join("");
-    const footer = `<footer class="sheet-footer">${sheet.subLabel ? `<span class="ft-sub">${esc2(sheet.subLabel)}</span>` : ""}<span class="ft-pg"></span>${ansQr ? '<span class="ft-qr"></span>' : ""}<span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
+    const footer = `<footer class="sheet-footer"><span class="ft-pg"></span>${ansQr ? '<span class="ft-qr"></span>' : ""}<span class="ft-no" data-seed="${sheet.seed}">番号 ${sheet.seed}</span></footer>`;
     let gc = Number.isInteger(sheet.grade) ? ` grade-${sheet.kind === "yoji" ? 0 : sheet.grade}` : "";
     if (sheet.stage) gc += " stage";
     if (sheet.fill) gc += " fillpage";
@@ -48169,7 +48166,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   }
   var CHANGES = [
     { d: "26/12/20", t: "紙の まわりの 余白を 14mm から 11mm に しました(ちびむすドリルなどと おなじくらい)。字の 大きさは そのままで、書く ところや 図が すこし 広く なります", tag: "プリント" },
-    { d: "26/12/20", t: "1まいの プリントに 同じ 問題が 2回 出ないように しました(ちがう 問題が なくなったら、くり返さずに そこで 止めます)。となりに 同じ 絵が ならばないように し、プリントの 左下に 学年と 教科を 入れました(特別支援の 段階には 入れません)", tag: "プリント" },
+    { d: "26/12/20", t: "1まいの プリントに 同じ 問題が 2回 出ないように しました(ちがう 問題が なくなったら、くり返さずに そこで 止めます)。となりに 同じ 絵が ならばないように しました", tag: "プリント" },
     { d: "26/12/19", t: "プリントの 右下に「答えの QRコード」を つけました。スマホで 読むと、その プリントの 答えの ページだけが 出ます(PDFにも できます)。くわしい 設定で つける・つけないを えらべます", tag: "べんり" },
     { d: "26/12/13", t: "右はしに「ご要望」を つけました。こまったこと・ほしい プリントを 制作者に 送れます(いま見ている プリントの 番号・設定も ボタン1つで 入ります)", tag: "ご要望" },
     { d: "26/12/10", t: "まとめて宿題:右はしの「まとめて宿題」から、えらんだ プリントを 1つの 宿題に まとめて 印刷・PDF(どの ページも 上に 宿題の 題と 通し番号。答えを うしろに まとめて つけることも できます)。スマホでは つまみが「まと宿」", tag: "まとめて宿題", hw: true },
