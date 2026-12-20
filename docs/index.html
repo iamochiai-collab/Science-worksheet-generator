@@ -40,7 +40,7 @@
   --light: #999;
   --paper-w: 210mm;
   --paper-h: 297mm;
-  --margin: 14mm;
+  --margin: 11mm;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -41947,6 +41947,11 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
   // 図の答え(グラフをかく・図のとおり など)は、答えの図があれば文にしなくてよい
   var FIG_ONLY = /^(?:[右下上左]の)?(?:グラフ|図|表)(?:のとおり|のよう)?。?$/;
   function sheetHtml(sheet, { policy, withAnswers, gradeLabel, hints = false, answerMode = "key", trace = false, ansQr = false }) {
+    // 切って つかう カードだけの プリントは、答えの ページと QRコードを つけない
+    if (sheet.sections.length && sheet.sections.every((s) => s.problems.every((p) => p.cards))) {
+      withAnswers = false;
+      ansQr = "";
+    }
     const hintShown = new Set();
     const yoji = sheet.grade === 0 || sheet.kind === "yoji";
     const keyMode = !!withAnswers && answerMode !== "list" && sheet.answerStyle !== "filled" && !yoji;
@@ -48163,6 +48168,7 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
     return ok ? `<a class="nw-req" href="${esc2(REQUEST_URL)}" target="_blank" rel="noopener"><span class="nw-req-ic" aria-hidden="true">✉</span><span class="nw-req-t">こんな プリントが ほしい!<small>Google フォームで おくる</small></span><span class="nw-go">ひらく ›</span></a>` : "";
   }
   var CHANGES = [
+    { d: "26/12/20", t: "紙の まわりの 余白を 14mm から 11mm に しました(ちびむすドリルなどと おなじくらい)。字の 大きさは そのままで、書く ところや 図が すこし 広く なります", tag: "プリント" },
     { d: "26/12/20", t: "1まいの プリントに 同じ 問題が 2回 出ないように しました(ちがう 問題が なくなったら、くり返さずに そこで 止めます)。となりに 同じ 絵が ならばないように し、プリントの 左下に 学年と 教科を 入れました(特別支援の 段階には 入れません)", tag: "プリント" },
     { d: "26/12/19", t: "プリントの 右下に「答えの QRコード」を つけました。スマホで 読むと、その プリントの 答えの ページだけが 出ます(PDFにも できます)。くわしい 設定で つける・つけないを えらべます", tag: "べんり" },
     { d: "26/12/13", t: "右はしに「ご要望」を つけました。こまったこと・ほしい プリントを 制作者に 送れます(いま見ている プリントの 番号・設定も ボタン1つで 入ります)", tag: "ご要望" },

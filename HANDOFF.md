@@ -54,6 +54,8 @@
   - となりの 問題と 同じ 絵(item-pic)は 出さない(はじめの 1つだけ)
   - プリントの 左下に 学年と 教科(`sheet.subLabel` = 学年の note。特別支援の 段階には 出さない)
 
+- 余白(2026-12-20、`tools/rika/patch_margin.py`):紙の まわりの 余白 `--margin` を 14mm → 11mm(ちびむすは 9〜10mm)。カード(`cards`)だけの プリントは 答えの ページと QR を つけない
+
 ## 3. 検査(変えたら必ず)
 ```sh
 node tools/rika/annotate.js && python3 tools/build.py
