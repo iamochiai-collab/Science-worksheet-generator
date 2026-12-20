@@ -47440,6 +47440,23 @@ a.xsite-a:focus-visible { outline: 3px solid var(--xc); outline-offset: 2px; }
       growHold = true;
       try {
         let cur = m(sheet);
+        // ちがう 問題が なくなって 数が へった ときは、1〜3問 へらして ページが へるなら へらす(まばらな 2まいより 1まいに)
+        if (cur.pages > 1 && (sheet.problemCount || 0) < spec.count) {
+          for (let c = (sheet.problemCount || 0) - 1, t = 0; c >= 1 && t < 3; c--, t++) {
+            let sh;
+            try {
+              sh = buildSheet({ ...spec, count: c });
+            } catch (e) {
+              break;
+            }
+            const r = m(sh);
+            if (r.pages < cur.pages) {
+              sheet = sh;
+              cur = r;
+              break;
+            }
+          }
+        }
         const step = spec.kind === "drill" ? 2 : 1;
         for (let c = spec.count + step, t = 0; cur.fill < 0.85 && t < 10; c += step, t++) {
           let sh;

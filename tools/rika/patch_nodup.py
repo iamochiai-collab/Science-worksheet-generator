@@ -3,6 +3,7 @@
 #     なくなったら そこで 止める(小単元だけの プリントと テストは、いままでどおり となりどうしを さけて くり返す)
 #  2)「下が あいたら ふやす」は、あたらしい 問題が ふえなく なったら 止める
 #  3) 同じ 絵が となりに つづくときは、はじめの 1つだけ
+#  5) 数が へった ときは、すこし へらして 1まいに おさまるなら そうする
 #  4) プリントの 下(左)に 学年と 教科(れい:小学3年 社会)。特別支援の 段階の プリントには 書かない
 # 算数の template を 入れなおしたら もう一度 あてる:  python3 tools/<教科>/patch_nodup.py
 import pathlib, sys
@@ -89,5 +90,28 @@ R('''        sh = buildSheet({ ...spec, count: c });
 R('''    const footer = `<footer class="sheet-footer">''', '''    const footer = `<footer class="sheet-footer">${sheet.subLabel ? `<span class="ft-sub">${esc2(sheet.subLabel)}</span>` : ""}''')
 R('''.sheet-footer .ft-qr {''', '''.sheet-footer .ft-sub { color: #888; letter-spacing: 0.5pt; margin-right: 3mm; }
 .sheet-footer .ft-qr {''')
+# 5) ちがう 問題が なくなって 数が へったとき、1〜3問 へらすと ページが へるなら へらす(まばらな 2まいより 1まいに)
+R('''        let cur = m(sheet);
+        const step = spec.kind === "drill" ? 2 : 1;
+        for (let c = spec.count + step, t = 0; cur.fill < 0.85 && t < 10; c += step, t++) {''', '''        let cur = m(sheet);
+        // ちがう 問題が なくなって 数が へった ときは、1〜3問 へらして ページが へるなら へらす(まばらな 2まいより 1まいに)
+        if (cur.pages > 1 && (sheet.problemCount || 0) < spec.count) {
+          for (let c = (sheet.problemCount || 0) - 1, t = 0; c >= 1 && t < 3; c--, t++) {
+            let sh;
+            try {
+              sh = buildSheet({ ...spec, count: c });
+            } catch (e) {
+              break;
+            }
+            const r = m(sh);
+            if (r.pages < cur.pages) {
+              sheet = sh;
+              cur = r;
+              break;
+            }
+          }
+        }
+        const step = spec.kind === "drill" ? 2 : 1;
+        for (let c = spec.count + step, t = 0; cur.fill < 0.85 && t < 10; c += step, t++) {''')
 p.write_text(s, encoding='utf-8')
 print('ok', p)
